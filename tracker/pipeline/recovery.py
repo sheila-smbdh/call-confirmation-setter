@@ -431,6 +431,10 @@ while w <= TODAY:
                    ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
         if lost:
             out["lost"] = len(rs)
+            # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
+            out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
+            out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
+            out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
         return out
     weeks[w.isoformat()] = dict(week=w.isoformat(), new=fn(new), older=fn(older, False),
                                 bonus=sum(r["bonus"] for r in rows if inwk(r.get("show_date"))))

@@ -119,7 +119,9 @@ if rdays or rweek:
         n, o = rweek["new"], rweek["older"]
         # two funnels (Sheila, Nov 24). Showed counts the week the new call is held, so showed x $50 = the bonus.
         # Still ahead = rebooked calls not held yet; they are part of rebooked.
-        rows_ = [["Lost last week",
+        # Sheila, Nov 30: show what the lost calls were. Weeks stored before the split have no counts.
+        split = [f"{n[k]} {lab}" for k, lab in (("no_show", "no-shows"), ("cancel", "cancels"), ("resched", "reschedule requests")) if k in n]
+        rows_ = [["Lost last week" + (": " + " · ".join(split) if split else ""),
                   [[str(n["lost"]), "lost calls"], [str(n["worked"]), "you worked"], [str(n["rebooked"]), "rebooked"],
                    [str(n["showed"]), "showed"], [str(n["ahead"]), "still ahead"]]],
                  ["Older lost calls + backlog",
