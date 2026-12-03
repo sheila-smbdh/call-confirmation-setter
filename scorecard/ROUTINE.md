@@ -17,11 +17,12 @@ May, without asking:
 - Read Supabase setter-data `call_confirm_*` tables through `https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/...`
   (GET only, inline curl).
 - Post one message per run to #cc-gino (`C0CG28G7TQT`): the scorecard PNG with the comment in `message.txt`.
+  It goes out as Jay (Sheila, Dec 3, 2026), through Composio's Slack connection for Jay; see step 4.
 - If the data is stale or a step fails: one Slack DM to Sheila (`U0BM6J8KM32`) saying what went wrong.
 
 Must not:
 - Write to Supabase, Close, Calendly, the tracker sheet or anything else.
-- Post anything else to Slack, reply in threads, or message anyone else.
+- Post anything else to Slack, reply in threads, or message anyone else (as Jay or as Sheila).
 - Commit anything. The working files contain lead names: keep them in `scorecard/data/` (gitignored).
 
 Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never from a script.
@@ -45,13 +46,24 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
    scored day, seven tiles in the Call confirmation row (Follow-ups was added Nov 19), a Call recovery row of four + three tiles
    (Nov 24; on Mondays also the "Last week's call recovery" box), and the number of items in "Reply with why" matches the
    `to_explain` count from step 2 (recovery items come last and say "Recovery").
-4. **Post** (once only). First read the last few messages in `C0CG28G7TQT` (`slack_read_channel`); if a scorecard
-   for this day is already there, stop, so nothing posts twice.
-   - `slack_get_file_upload_url` with filename `gino-scorecard-<day>.png`, `content_length` = the file's size in
-     bytes (`stat -c %s $DIR/scorecard.png`), alt text "Gino's call confirmation scorecard for <day>".
-   - `URL='<the exact upload URL>' && curl -sS -X POST "$URL" -H "Content-Type: image/png" --data-binary @$DIR/scorecard.png`
-   - `slack_complete_file_upload` with `channel_id` `C0CG28G7TQT` and `initial_comment` = the exact contents of
-     `$DIR/message.txt` (it tags Gino as `<@U0CFPJZQHGQ>`).
+4. **Post** (once only), **as Jay** (Sheila, Dec 3, 2026). The card goes out from Jay DeCristofaro's Slack
+   (`U06Q63DTS13`) through Composio's Slack connection (`COMPOSIO_PROXY_EXECUTE`, `toolkit_slug` `slack`; Jay's account
+   is the default Slack account there), never through the Slack connector, which posts as Sheila.
+   - First read the last few messages in `C0CG28G7TQT` (`slack_read_channel`); if a scorecard for this day is already
+     there (whoever posted it), stop, so nothing posts twice.
+   - Check the account: `POST /auth.test` must return `user_id` `U06Q63DTS13`.
+   - `POST /files.getUploadURLExternal` with query parameters `filename=gino-scorecard-<day>.png` and
+     `length=<the file's size in bytes>` (`stat -c %s $DIR/scorecard.png`). Keep `upload_url` and `file_id`.
+   - `URL='<the exact upload_url>' && curl -sS -X POST "$URL" -H "Content-Type: image/png" --data-binary @$DIR/scorecard.png`
+   - `POST /files.completeUploadExternal` with body
+     `{"files": [{"id": "<file_id>", "title": "Gino's call confirmation scorecard for <day>"}], "channel_id": "C0CG28G7TQT", "initial_comment": "<the exact contents of $DIR/message.txt>"}`
+     (it tags Gino as `<@U0CFPJZQHGQ>`).
+   - **Fallback to Sheila's account**: if `auth.test` doesn't return `U06Q63DTS13`, or Composio fails at any point,
+     read `C0CG28G7TQT` again and, only if the card isn't there, post it through the Slack connector instead:
+     `slack_get_file_upload_url` (same filename, `content_length` = the size, alt text "Gino's call confirmation
+     scorecard for <day>"), the same curl to that URL, then `slack_complete_file_upload` with `channel_id`
+     `C0CG28G7TQT` and `initial_comment` = the exact contents of `message.txt`. Then DM Sheila one line: "Gino's
+     scorecard went out from your account because posting as Jay failed: <why>."
 5. **If anything fails** before the post: post nothing to #cc-gino, DM Sheila one line saying which step failed and
    why. If the upload fails partway, read the channel before retrying.
 6. **Finish** with one line: what was posted (day, targets hit, items to explain) or why nothing was.
