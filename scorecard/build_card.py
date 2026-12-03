@@ -156,7 +156,9 @@ def cc_box(w):
                     + (f" <span>· {gone} didn't (no Slack alert or smart view)</span>" if gone else ""),
             "worked": w["worked"], "notworked": w["not_worked"],
             "notworked_note": f"{w['accepted_at_booking']} accepted the invite at booking · {w['before_shift']} held, cancelled or "
-                              f"confirmed before your shift · {w['not_reached']} you didn't reach in time (on Reviews)",
+                              f"confirmed before your shift · " + (f"{w['not_reached']} you didn't reach in time (on Reviews)" if "not_reached_excused" not in w else
+                              f"{w['not_reached_excused']} not reached but excused on Reviews · {w['not_reached_missed']} not reached, counted as a miss"
+                              + (f" · {w['not_reached_pending']} waiting on a decision" if w.get("not_reached_pending") else "")),
             "out": [{"v": o[k], "n": n, "t": t, "c": c} for k, n, t, c in (
                 ("confirmed", "Confirmed", "accepted the invite, or confirmed by phone or text", "#1f8a4c"),
                 ("you_cancelled", "You cancelled", "no response by the 5:45 cancel", "#2f5fb3"),

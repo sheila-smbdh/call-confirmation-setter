@@ -170,53 +170,7 @@ if os.path.exists(p):
         add("recovery_review", r["key"], r, r.get("lead_id"), r.get("date"))
 
 
-# ---------------- Sheila, Dec 3: weekly call confirmation summary ----------------
-# One record per Monday-to-Sunday week (calls by the day they were scheduled), rebuilt every night from the merged call
-# rows, so the week is saved even when no Monday scorecard goes out (e.g. Gino took Friday off). The Monday card shows it
-# as "Last week's call confirmation". Worked = he called, left a voicemail or texted on any checkpoint (welcome,
-# follow-up, day-before). Each worked lead counts once, in the first outcome that fits, in this order: he cancelled at
-# 5:45; confirmed (accepted, or confirmed by phone, text, the closer or a setter); they cancelled, declined or
-# rescheduled; not cancelled when the 5:45 cancel was due (a miss); else no response, and the call was kept because no
-# 5:45 cancel was allowed (next-day booking, Sunday or Monday call, booked after 5:45).
-def cc_touched(r):
-    cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
-    return any(c and (c.get("touched") or c.get("text") is True) for c in cps)
-
-
-def cc_outcome(r):
-    why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
-    if (r.get("r_result") or "").startswith("Cancelled"):
-        return "you_cancelled"
-    if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
-        return "confirmed"
-    if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
-        return "they_cancelled"
-    if r.get("r_result") == "Not cancelled":
-        return "missed_cancel"
-    return "no_response_kept"
-
-
 ALL_CALLS = load(os.path.join(DIR, "calls_all.json")) if os.path.exists(os.path.join(DIR, "calls_all.json")) else []
-cc_weeks = {}
-for r in ALL_CALLS:
-    try:
-        cd = date.fromisoformat(r["call_date"])
-    except (KeyError, TypeError, ValueError):
-        continue
-    cc_weeks.setdefault(date.fromordinal(cd.toordinal() - cd.weekday()), []).append(r)
-for wk, rs in sorted(cc_weeks.items()):
-    inq = [r for r in rs if r.get("queue") != "Not in his queue"]
-    worked = [r for r in inq if cc_touched(r)]
-    rest = [r for r in inq if not cc_touched(r)]
-    out = dict.fromkeys(("confirmed", "you_cancelled", "they_cancelled", "no_response_kept", "missed_cancel"), 0)
-    for r in worked:
-        out[cc_outcome(r)] += 1
-    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
-    late = sum(r.get("w_required") == "Yes" for r in rest)
-    add("confirm_week", wk.isoformat(),
-        {"week": wk.isoformat(), "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked),
-         "not_worked": len(rest), "accepted_at_booking": acc, "before_shift": len(rest) - acc - late, "not_reached": late,
-         "outcomes": out}, None, wk.isoformat())
 
 emit("call_confirm_raw_records", "source,record_id", raw)
 
@@ -301,6 +255,83 @@ if "Reviews" in wb.sheetnames:
                    "slack_ts": (slack.get(key) or {}).get("decision_ts"),
                    "last_run_id": RUN_ID, "updated_at": NOW})
     emit("call_confirm_reviews", "review_key", rv)
+
+# Sheila, Dec 3: each Reviews miss and its decision, for the weekly summary below (recovery rows have their own keys).
+REVIEW_DEC = {}
+if "Reviews" in wb.sheetnames:
+    REVIEW_DEC = {x["review_key"]: (x["decision"] or "").strip() for x in rv if x.get("kind") == "Miss"}
+
+
+cc_raw = []
+cc_add = lambda s_, k, p_, l, o: cc_raw.append({"source": s_, "record_id": str(k), "lead_id": l, "occurred_at": o, "payload": p_, "last_run_id": RUN_ID, "last_seen_at": NOW})
+# ---------------- Sheila, Dec 3: weekly call confirmation summary ----------------
+# Built after the Reviews tab is read (above), so it can use Sheila's and Jay's decisions.
+# One record per Monday-to-Sunday week (calls by the day they were scheduled), rebuilt every night from the merged call
+# rows, so the week is saved even when no Monday scorecard goes out (e.g. Gino took Friday off). The Monday card shows it
+# as "Last week's call confirmation". Worked = he called, left a voicemail or texted on any checkpoint (welcome,
+# follow-up, day-before). Each worked lead counts once, in the first outcome that fits, in this order: he cancelled at
+# 5:45; confirmed (accepted, or confirmed by phone, text, the closer or a setter); they cancelled, declined or
+# rescheduled; not cancelled when the 5:45 cancel was due (a miss); else no response, and the call was kept because no
+# 5:45 cancel was allowed (next-day booking, Sunday or Monday call, booked after 5:45).
+def cc_touched(r):
+    # Dec 3: a dial the tracker credited from Close outside the run's activity window (build.py step 7c, e.g. "Welcome
+    # call made before this run's activity window (Close: Gino double dial ...)") counts as worked too.
+    cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
+    return any(c and (c.get("touched") or c.get("text") is True or "dial" in (c.get("excused") or "")) for c in cps)
+
+
+def cc_review(r, dec):
+    """Sheila, Dec 3: where a lead he was due to call but never reached ends up on the Reviews tab. Looks at the lead's
+    call confirmation misses (welcome, follow-up, day-before, 5:45; not logging errors). missed = any "Counts as a
+    miss"; else pending = any still blank, or none on Reviews yet; else excused (e.g. the closer was already in contact)."""
+    ds = [d for k, d in dec.items() if k.startswith(r["event"] + "|")]
+    if any(d == "Counts as a miss" for d in ds):
+        return "missed"
+    if not ds or any(d not in ("Excused", "Counts as a miss") for d in ds):
+        return "pending"
+    return "excused"
+
+
+def cc_outcome(r):
+    why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
+    if (r.get("r_result") or "").startswith("Cancelled"):
+        return "you_cancelled"
+    if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
+        return "confirmed"
+    if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
+        return "they_cancelled"
+    if r.get("r_result") == "Not cancelled":
+        return "missed_cancel"
+    return "no_response_kept"
+
+
+cc_weeks = {}
+for r in ALL_CALLS:
+    try:
+        cd = date.fromisoformat(r["call_date"])
+    except (KeyError, TypeError, ValueError):
+        continue
+    cc_weeks.setdefault(date.fromordinal(cd.toordinal() - cd.weekday()), []).append(r)
+for wk, rs in sorted(cc_weeks.items()):
+    inq = [r for r in rs if r.get("queue") != "Not in his queue"]
+    worked = [r for r in inq if cc_touched(r)]
+    rest = [r for r in inq if not cc_touched(r)]
+    out = dict.fromkeys(("confirmed", "you_cancelled", "they_cancelled", "no_response_kept", "missed_cancel"), 0)
+    for r in worked:
+        out[cc_outcome(r)] += 1
+    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
+    late_rs = [r for r in rest if r.get("w_required") == "Yes"]
+    late = len(late_rs)
+    nr = dict.fromkeys(("excused", "missed", "pending"), 0)
+    for r in late_rs:
+        nr[cc_review(r, REVIEW_DEC)] += 1
+    cc_add("confirm_week", wk.isoformat(),
+        {"week": wk.isoformat(), "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked),
+         "not_worked": len(rest), "accepted_at_booking": acc, "before_shift": len(rest) - acc - late, "not_reached": late,
+         "not_reached_excused": nr["excused"], "not_reached_missed": nr["missed"], "not_reached_pending": nr["pending"],
+         "outcomes": out}, None, wk.isoformat())
+
+emit("call_confirm_raw_records", "source,record_id", cc_raw)
 
 # ---------------- Slack approvals ----------------
 from zoneinfo import ZoneInfo
