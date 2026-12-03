@@ -164,6 +164,11 @@ p = os.path.join(DIR, "rec_weeks.json")
 if os.path.exists(p):
     for k, v in load(p).items():
         add("recovery_week", k, v, None, k)
+# Sheila, Dec 3: Sunday-to-Saturday weeks, for the weekly management card (weekly/ in this repo).
+p = os.path.join(DIR, "rec_weeks_sun.json")
+if os.path.exists(p):
+    for k, v in load(p).items():
+        add("recovery_week_sun", k, v, None, k)
 p = os.path.join(DIR, "rec_reviews.json")
 if os.path.exists(p):
     for r in load(p):
@@ -305,14 +310,17 @@ def cc_outcome(r):
     return "no_response_kept"
 
 
+# Sheila, Dec 3: the same summary by Sunday-to-Saturday week too (source confirm_week_sun), for the weekly management
+# card in the Monday "Weekly setter review" thread (weekly/ in this repo). Gino's Monday card keeps confirm_week (Mon-Sun).
 cc_weeks = {}
 for r in ALL_CALLS:
     try:
         cd = date.fromisoformat(r["call_date"])
     except (KeyError, TypeError, ValueError):
         continue
-    cc_weeks.setdefault(date.fromordinal(cd.toordinal() - cd.weekday()), []).append(r)
-for wk, rs in sorted(cc_weeks.items()):
+    cc_weeks.setdefault(("confirm_week", date.fromordinal(cd.toordinal() - cd.weekday())), []).append(r)
+    cc_weeks.setdefault(("confirm_week_sun", date.fromordinal(cd.toordinal() - (cd.weekday() + 1) % 7)), []).append(r)
+for (src, wk), rs in sorted(cc_weeks.items()):
     inq = [r for r in rs if r.get("queue") != "Not in his queue"]
     worked = [r for r in inq if cc_touched(r)]
     rest = [r for r in inq if not cc_touched(r)]
@@ -325,7 +333,7 @@ for wk, rs in sorted(cc_weeks.items()):
     nr = dict.fromkeys(("excused", "missed", "pending"), 0)
     for r in late_rs:
         nr[cc_review(r, REVIEW_DEC)] += 1
-    cc_add("confirm_week", wk.isoformat(),
+    cc_add(src, wk.isoformat(),
         {"week": wk.isoformat(), "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked),
          "not_worked": len(rest), "accepted_at_booking": acc, "before_shift": len(rest) - acc - late, "not_reached": late,
          "not_reached_excused": nr["excused"], "not_reached_missed": nr["missed"], "not_reached_pending": nr["pending"],

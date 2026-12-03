@@ -13,8 +13,8 @@ SOPs, Close setup, automations and payout tracking for SMB Deal Hunter's Call Co
 - `precheck/`: Gino's afternoon pre-check, posted to #cc-gino Mon–Fri by 5:30pm MT (30 minutes before his shift ends): what would show as a miss on the next scorecard, while he can still fix it. `precheck/ROUTINE.md` has the steps.
 - Call recovery (from Nov 24): the nightly run builds a Recovery tab (one row per lost call) with `tracker/pipeline/recovery.py`, and the scorecard shows a recovery row. Design and decisions: `proposals/call-recovery/README.md`, `docs/DECISIONS.md` rev 10.
 - `weekly/`: the weekly management card (Call Confirmation Specialist, weekly results; Sheila, Dec 3, 2026), the third image in
-  the Monday "Weekly setter review" thread in #setter-leadership. It covers last week (Monday to Sunday) from what the nightly
-  tracker run saved in Supabase (`confirm_week`, `recovery_week`). `weekly/plan.py` prints the reads, `weekly/build.py` renders
+  the Monday "Weekly setter review" thread in #setter-leadership. It covers last week, Sunday to Saturday like the setter funnel card (Sheila,
+  Dec 3), from what the nightly tracker run saved in Supabase (`confirm_week_sun`, `recovery_week_sun`). `weekly/plan.py` prints the reads, `weekly/build.py` renders
   the PNG; the posting steps are in `prompts/weekly-setter-review-routine.md` in sheila-smbdh/outbound-setter.
 - `scorecard/`: Gino's daily scorecard, posted to #cc-gino Mon–Fri before 7am ET. `scorecard/ROUTINE.md` has the steps; `scorecard/mockup/` has the sample PNGs.
 
