@@ -242,8 +242,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      "lead_id", ...]}` (an empty list or a missing file = `{}`).
    - `python3 -I $P/closer_contact.py $DIR` adds every text or email from the prospect to a team member other than
      Gino, and every connected call (45s+) between them. Nothing here is a judgment call. build.py then counts only
-     the call's own closer (the Calendly host), from the booking on: the welcome, follow-up and day-before calls
-     aren't required if the contact was by the end of that day, the 5:45 cancel isn't if it was before 5:45 MT, and
+     the call's own closer (the Calendly host), from the booking on: the welcome and follow-up calls aren't
+     required if the contact was by the end of that day; the day-before call (by the end of that day) and the 5:45
+     cancel (before 5:45 MT) only if the contact was also from two days before the day before on; and
      logging it Confirmed is "Valid (in contact with the closer)". Run `build.py` again.
    - The reason on each item says which contact cleared it. Contact Close can't see (the closer's own phone) still
      needs Gino to log Closer Confirmed.

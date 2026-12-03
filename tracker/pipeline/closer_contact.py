@@ -10,6 +10,7 @@ What counts as contact, on the lead, from the booking on (build.py applies the t
   - an email from the prospect to the closer (inbound email whose user is the closer, from a sender outside the
     company, not an automated calendar or Calendly notice);
   - a connected call between the closer and the prospect, either direction (answered, 45 seconds or more).
+The day-before call and 5:45 cancel need recent contact (build.py: from two days before the day before).
 The closer is the call's Calendly host (scope.json "uid"). Replies to anyone else (Helen's newsletter, another
 closer) don't count. A closer who talks to the prospect outside Close (their own phone) isn't visible here: Gino
 still logs Closer Confirmed for those, as before.

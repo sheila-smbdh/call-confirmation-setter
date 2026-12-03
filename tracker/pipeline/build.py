@@ -69,7 +69,8 @@ Sheila, Nov 20: work Gino does after his shift still counts. Every checkpoint wi
 Sheila, Dec 3: a prospect in contact with the closer needs nothing from Gino. If, from the booking on, the prospect
 texted or emailed the call's closer or had a connected call with them (closer_contact.json, from closer_contact.py),
 no welcome, follow-up or day-before call and no 5:45 cancel is required, and logging it Confirmed is valid. Contact any
-time that day clears a call checkpoint; contact before 5:45 MT clears the cancel. Logging Closer Confirmed still works
+time that day clears a call checkpoint; contact before 5:45 MT clears the cancel. The day-before call and the 5:45
+cancel need recent contact: from two days before the day before (e.g. from Mon 00:00 ET for a Wed day-before). Logging Closer Confirmed still works
 for contact Close can't see (the closer's own phone).
 
 Usage: python3 -I build.py DATA_DIR TODAY(YYYY-MM-DD, ET run date) [preview]  -> DATA_DIR/calls_new.json
@@ -445,14 +446,16 @@ for ev in scope:
     db = cd - timedelta(days=1)     # SOP (Nov 13): Friday covers Saturday calls only; Sunday and Monday calls get none
     row["db_date"] = db.isoformat()
     row["db"] = None
-    def need(t, cc_until=None):
+    def need(t, cc_until=None, cc_from=None):
         if str(overrides.get(lead, "")).startswith("Valid"):
             return "No", "Confirmed by phone; invite couldn't be accepted (valid exception)"
         if other_confirmed(lead, t):
             return "No", "Closer or setter already confirmed it (he logged Closer/Setter Confirmed)"
         # Sheila, Dec 3: the prospect is talking with the closer, so Gino doesn't reach out. For a call checkpoint, contact
-        # any time that day counts (cc_until = the end of its window); for the 5:45 cancel, contact before 5:45.
-        e = closer_contact(lead, ev.get("uid"), booked, cc_until or t)
+        # any time that day counts (cc_until = the end of its window); for the 5:45 cancel, contact before 5:45. The
+        # day-before call and the 5:45 cancel need recent contact (cc_from: within the 2 days before the day before), so a
+        # prospect who replied once at booking and then went quiet still gets them.
+        e = closer_contact(lead, ev.get("uid"), max(booked, cc_from or booked), cc_until or t)
         if e:
             return "No", "In contact with the closer: " + cc_label(e)
         tc = text_conf.get(lead)
@@ -479,7 +482,8 @@ for ev in scope:
         elif cancel_at and cancel_at < shift_start(db):
             row["db_required"], row["db_reason"] = "No", "Cancelled or rescheduled before the day before"
         else:
-            row["db_required"], row["db_reason"] = need(shift_start(db), min(et(db + timedelta(days=1), 2), alive_until))
+            row["db_required"], row["db_reason"] = need(shift_start(db), min(et(db + timedelta(days=1), 2), alive_until),
+                                                        et(db - timedelta(days=2), 0))
             if row["db_required"] == "Yes":
                 ok, lab = queue_check(lead, shift_start(db))
                 if not ok:
@@ -503,7 +507,7 @@ for ev in scope:
         elif cancel_at and cancel_at < cutoff(db):
             row["r_required"], row["r_reason"] = "No", "Cancelled or rescheduled before 5:45 MT"
         else:
-            row["r_required"], row["r_reason"] = need(cutoff(db))
+            row["r_required"], row["r_reason"] = need(cutoff(db), cc_from=et(db - timedelta(days=2), 0))
             pc = phone_confirmed(lead, et(db, 0), et(db + timedelta(days=1), 2)) if row["r_required"] == "Yes" else None
             if pc:
                 row["r_required"], row["r_reason"] = "No", f"Spoke and confirmed by phone on the day before ({fmt(pc)}), per Sheila Nov 16"
