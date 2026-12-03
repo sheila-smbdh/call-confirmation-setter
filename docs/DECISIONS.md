@@ -2,7 +2,21 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-11-27 (rev 11). **The newest section is first and overrides anything older below it** (000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-03 (rev 12). **The newest section is first and overrides anything older below it** (0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 0000000000. Update Dec 3, 2026 (rev 12): Gino's days off
+
+From Sheila (Dec 3). Gino logs time off in #sales-time-off ([channel](https://dylanhelen.slack.com/archives/C0BNBF35K7D)) with the "Sales Time Off" form (first and last day off).
+
+- **No scorecard for a day he took off.** The morning scorecard sends nothing for that day: if Monday was his day off, Tuesday's run sends nothing; if Friday was, Monday's run sends nothing.
+- **No afternoon pre-check on a day he took off** either: nothing is posted in #cc-gino and no one gets a DM.
+- **The channel is read once, then only new posts.** The first run reads only the day before's posts, and adds Gino's one earlier post (Nov 26: Nov 30 to Dec 1) by hand instead of reading the history, since he only joined the channel on Nov 26; after that each morning run reads only messages newer than where the last one stopped, and adds them to the days off already saved. The pre-check also checks posts since the morning run, so a same-day post (e.g. a sick day) still stops it.
+- **Every miss on a day he took off is excused**, because he wasn't working. The morning tracker run reads his posts and marks those Reviews rows Excused (J "Day off (Slack)"), on new rows and on rows still blank, so they never count against KPI 1. Recovery misses that day are excused too. The Daily tab notes the day.
+- Logging errors still go to review. If Sheila or Jay decide one of that day's items in #cc-gino, their decision wins.
+- A half day isn't a day off: those days are scored as usual and listed in the run summary. (Claude's default, pending Sheila.)
+- His first post covers Nov 30 to Dec 1 (scorecards for those days were already sent). The next run fills any of those days' Reviews rows still blank; rows already decided stay as they are.
 
 ---
 

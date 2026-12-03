@@ -10,6 +10,8 @@ the Reviews tab of LIVE_XLSX. Writes:
                             Slack earlier (J ends in "(Slack)") when the newest Slack decision now says otherwise.
                             A decision a person typed into the sheet is never touched.
 reviews.py then pre-fills H-J on new rows from slack_decisions.json.
+Days off (Dec 3): with DIR/days_off.json (Gino's posts in #sales-time-off), every miss dated on a day he took off is
+Excused (J "Day off (Slack)"), unless Sheila or Jay decided that item in #cc-gino. Logging errors still go to review.
 
 Matching (decisions with scope "this lead only"; the newest approved/denied decision that covers a call wins, and
 "approved" -> H "Excused", "denied" -> H "Counts as a miss" (Sheila, Nov 18: she and Jay decide every scorecard item in
@@ -115,6 +117,28 @@ for x in load("rec_reviews.json", []):
                          "summary": a.get("decision_summary") or "", "link": link(a.get("thread_ts") or a.get("raised_ts"))}
         break
 
+# Dec 3 (Sheila): a day Gino took off, per his post in #sales-time-off (RUNBOOK step 4, days_off.json), excuses every
+# miss dated that day: he wasn't working. Logging errors still go to review. A decision Sheila or Jay gave in #cc-gino
+# for the same item wins. J ends in "(Slack)", so a later Sheila/Jay reply can still change it.
+OFF_KINDS = {"Miss", "Recovery miss"}
+days_off = load("days_off.json", {})
+if days_off:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from reviews import items  # noqa: E402  (the same item dates the Reviews tab uses)
+    dated = [(it[1].isoformat(), it[7], it[3]) for it in items(list(calls.values()))]
+    dated += [(x["date"], x["key"], "Recovery logging" if x.get("section") == "Recovery logging" else "Recovery miss")
+              for x in load("rec_reviews.json", [])]
+    for d, key, kind in dated:
+        if d in days_off and kind in OFF_KINDS and key not in out:
+            o = days_off[d]
+            out[key] = {"decision": "Excused", "decided_by": "Day off (Slack)", "decision_ts": o.get("ts"), "summary": "",
+                        "link": o.get("link", ""), "note": f"Day off: Gino took {d} off (#sales-time-off) {o.get('link', '')}".strip()}
+
+
+def i_text(d):
+    return d.get("note") or f"{'Approved' if d['decision'] == 'Excused' else 'Decided'} in #cc-gino: {d['summary']} {d['link']}".strip()
+
+
 fill = []
 wb = openpyxl.load_workbook(XLSX, data_only=True)
 if "Reviews" in wb.sheetnames:
@@ -128,8 +152,7 @@ if "Reviews" in wb.sheetnames:
         if filled and not (j.endswith("(Slack)") and h != out[key]["decision"]):
             continue   # a person's decision, or already the same: leave it
         d = out[key]
-        fill.append({"range": f"Reviews!H{i}:J{i}", "values": [[
-            d["decision"], f"{'Approved' if d['decision'] == 'Excused' else 'Decided'} in #cc-gino: {d['summary']} {d['link']}".strip(), d["decided_by"]]]})
+        fill.append({"range": f"Reviews!H{i}:J{i}", "values": [[d["decision"], i_text(d), d["decided_by"]]]})
 
 json.dump(out, open(os.path.join(DIR, "slack_decisions.json"), "w"), indent=1)
 json.dump(fill, open(os.path.join(DIR, "reviews_fill.json"), "w"))

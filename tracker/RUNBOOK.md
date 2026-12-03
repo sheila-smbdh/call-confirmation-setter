@@ -13,6 +13,8 @@ May, without asking:
 - Write to the tracker: replace the Calls, Recovery, Daily, Weekly, Definitions and Data Sources tabs (Recovery from Nov 24,
   once Sheila adds it to her standing approval; until then, skip the Recovery tab and say so in the run summary); append new rows to
   Reviews (columns A-G and L); write Management!K5 (run time) and Management!M5 (data through).
+- Reviews H-J "Excused" on misses dated on a day Gino took off per his #sales-time-off post (Sheila, Dec 3; same
+  rows and same rules as below, J = "Day off (Slack)"), once Sheila adds this to her standing approval.
 - Reviews H-J from Sheila's or Jay's decisions in #cc-gino (`slack_match.py` decides; Sheila, Nov 18: they decide
   every scorecard item in its thread and no longer edit the Reviews tab by hand). On rows whose H, I and J are all
   blank, and on rows this run filled from Slack earlier (J ends in "(Slack)") when a newer Sheila/Jay reply changes
@@ -63,6 +65,7 @@ only if EVERY part of it is on its safe list. Nobody is there to approve a promp
 | #call-confirmation (Zapier alerts) | `C0CF5TGANMT` |
 | #closer-eod (Nero EOD posts) | `C06RE8S1L4V` |
 | #cc-gino (scorecard threads, Tuesday reminder, Gino's exception requests) | `C0CG28G7TQT` |
+| #sales-time-off (Gino's days off, read only) / Gino (Slack) | `C0BNBF35K7D` / `U0CFPJZQHGQ` |
 | Supabase setter-data | ref `suoblmuvrmyfmuvlhqce`, tables `public.call_confirm_*` (`tracker/supabase/call_confirmation_schema.sql`) |
 | Sheila / Jay (Slack) | `U0BM6J8KM32` / `U06Q63DTS13` |
 
@@ -110,6 +113,30 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - #closer-eod EOD reports dated T-3 to TODAY (read thread replies for corrections) -> `$DIR/eod_recent.json`:
      `{"YYYY-MM-DD|lead_FULLID": ["Showed" | "No-show" | "Cancelled" | "Rescheduled" | "Needs confirmation" | "Follow-up", "Closer name"]}`.
      Never guess attendance; unresolved = "Needs confirmation".
+
+   - #sales-time-off (`C0BNBF35K7D`; Sheila, Dec 3): Gino's days off -> `$DIR/days_off.json`. Read only what's new:
+     - Where the last read stopped, and the days already saved (one curl each):
+       `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?source=eq.slack_sales_time_off&select=*" -o $DIR/sto_state.json`
+       `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.gino_time_off&select=record_id,payload&limit=5000" -o $DIR/days_off_prev.json`
+     - If there is no state row (the first run): read only the messages posted on TODAY (yesterday, 00:00 ET to now),
+       and add Gino's one earlier post by hand instead of reading the history (Sheila, Dec 3: he joined Nov 26 and that
+       is his only time off so far): `2026-11-30` and `2026-12-01`, both with `"ts": "1795711234.912159"`,
+       `"link": "https://dylanhelen.slack.com/archives/C0BNBF35K7D/p1795711234912159"`, `"note": ""`.
+       Otherwise read only messages newer than its `last_ts` (`oldest` = `last_ts`; skip the message with that exact
+       ts). Never read the older history.
+     - Start `days_off.json` from `days_off_prev.json` (`{record_id: payload without "date"}`), then add the new posts.
+       Use only "Sales Time Off" form posts that name Gino (`<@U0CFPJZQHGQ>`) as the one taking time off ("*First day
+       off* YYYY-MM-DD", "*Last day off* YYYY-MM-DD"): every weekday from the first to the last day off, inclusive, as
+       `{"YYYY-MM-DD": {"ts": "<post ts>", "link": "https://dylanhelen.slack.com/archives/C0BNBF35K7D/p<ts without the dot>", "note": "<the optional note>"}}`.
+       A post whose note says it's a half day or that he'll still work part of the day is not a day off: leave those
+       dates out and list them in the run summary for Sheila. If he has none, write `{}`.
+     - Note the newest message ts read (any message, not only Gino's), for step 12. If nothing new was read, keep the
+       old `last_ts` (on the first run with nothing read, use `1795711234.912159`).
+     - A post Gino deletes or edits after it was read isn't picked up again: if he says a day off changed, list it in
+       the run summary for Sheila.
+     A day off excuses every miss dated that day (slack_match.py; logging errors still go to review), the Daily tab
+     notes it, and the morning scorecard and the afternoon pre-check send nothing for it (step 12 saves the days to
+     Supabase for them).
 
 4b. **#cc-gino: decisions from Sheila or Jay (scorecard threads and exceptions)** (a subagent keeps this out of your context)
    - Read where the last scan stopped:
@@ -253,6 +280,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
        task or note backs it up). The fix is Gino creating the task, which pauses the sequence automatically.
    - `python3 -I $P/export.py $DIR $DIR/tracker_out.xlsx $TODAY`
    - `python3 -I $P/slack_match.py $DIR $DIR/tracker_live.xlsx` -> `slack_decisions.json`, `reviews_fill.json`.
+     It also excuses every miss (and recovery miss) dated on a day in `days_off.json` (Sheila, Dec 3): H "Excused",
+     I "Day off: Gino took <day> off (#sales-time-off) <link>", J "Day off (Slack)", on new rows and on existing rows
+     whose H-J are blank. A Sheila or Jay decision on the same item in #cc-gino wins.
    - `python3 -I $P/reviews.py $DIR` -> `reviews_append.json` (rows Sheila or Jay already approved in Slack come
      pre-decided).
    - General rules (approvals with scope "general rule going forward") are hints only (Sheila, Nov 13): read the new
@@ -306,6 +336,8 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
       Expect 201 (or 200/204). An upsert is safe to repeat, so a failed file can be sent again once.
     - Save where the #cc-gino scan stopped (one curl; `full_scans` + 1 only if this run read the whole history):
       `curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?on_conflict=source" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" -d '{"source":"slack_cc_gino","last_ts":"<newest ts>","full_scans":<n>,"last_run_id":"<RUN_ID>"}'`
+    - Save where the #sales-time-off read stopped (one curl, the same form; Dec 3):
+      `curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?on_conflict=source" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" -d '{"source":"slack_sales_time_off","last_ts":"<newest ts read>","full_scans":1,"last_run_id":"<RUN_ID>"}'`
     - Last, the run record (status ok/partial/failed and a short summary of counts and warnings) in `call_confirm_runs`, same form.
     - If Supabase fails, still finish the run (the tracker is already updated); say so in the summary.
 

@@ -100,8 +100,8 @@ def main():
         data.append({"range": f"Reviews!A{n}:G{n}", "values": [[it[0].isoformat(), it[1].isoformat(), it[2], it[3], it[4], it[5], note]]})
         data.append({"range": f"Reviews!L{n}", "values": [[it[7]]]})
         d = slack.get(it[7])
-        if d:   # Sheila or Jay already approved this in #cc-gino: record it so it doesn't wait for review
-            data.append({"range": f"Reviews!H{n}:J{n}", "values": [[d["decision"],
+        if d:   # Sheila or Jay already decided this in #cc-gino, or Gino was off that day (Dec 3): record it so it doesn't wait for review
+            data.append({"range": f"Reviews!H{n}:J{n}", "values": [[d["decision"], d.get("note") or
                          f"{'Approved' if d['decision'] == 'Excused' else 'Decided'} in #cc-gino: {d['summary']} {d['link']}".strip(), d["decided_by"]]]})
     json.dump(data, open(f"{D}/reviews_append.json", "w"))
     new = n - last
