@@ -38,6 +38,7 @@
   .nw li::before { content:""; position:absolute; left:2px; top:6px; width:7px; height:7px; border-radius:50%; }
   .nw li.ok::before { background:var(--g); } .nw li.miss::before { background:var(--r); }
   .nw li.ok b { color:var(--g); } .nw li.miss b { color:var(--r); }
+  .nw li.wait::before { background:#d4a017; } .nw li.wait b { color:#b8860b; }
   .nw li span { color:var(--muted); font-size:10.5px; }
   .note { font-size:9.5px; color:var(--muted); margin-top:6px; }
 
@@ -82,7 +83,7 @@ document.getElementById("app").innerHTML = `
   <div class="box"><h3>Call confirmation <span>· calls scheduled that week</span></h3>
     <div class="flow"><b>${c.scheduled}</b> S2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
     <div class="top"><div><div class="v">${c.worked}</div><div class="n">leads he worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
-      <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li><li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· a miss, on Reviews</span></li></ul></div></div>
+      <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li>${c.not_reached_excused == null ? `<li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· on Reviews</span></li>` : `<li class="ok"><b>${c.not_reached_excused}</b> not reached, excused on Reviews <span>· e.g. closer in contact</span></li><li class="miss"><b>${c.not_reached_missed}</b> not reached, counts as a miss on Reviews</li>${c.not_reached_pending ? `<li class="wait"><b>${c.not_reached_pending}</b> not reached, waiting on a decision on Reviews</li>` : ""}`}</ul></div></div>
     <div class="fl">What happened to the ${c.worked} he worked</div>
     <div class="bar">${OUT.map(([k, , , col]) => `<div style="width:${o[k] / Math.max(c.worked, 1) * 100}%;background:${col}"></div>`).join("")}</div>
     <div class="out">${OUT.map(([k, lab, t, col]) => `<div style="border-color:${col}"><div class="v" style="color:${col}">${o[k]}<small>${pct(o[k])}%</small></div><div class="n">${lab}</div><div class="t">${t}</div></div>`).join("")}</div>
