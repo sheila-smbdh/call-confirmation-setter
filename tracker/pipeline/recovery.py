@@ -4,6 +4,7 @@ Usage: python3 -I recovery.py DATA_DIR TODAY
   -> DATA_DIR/rec_rows.json      one row per lost call ("case"), for the Recovery tab
      DATA_DIR/rec_daily.json     per-day numbers, for the Daily tab and the scorecard
      DATA_DIR/rec_weeks.json     per-week funnels (this week's lost calls; older lost calls + backlog), for the scorecard
+    DATA_DIR/rec_weeks_sun.json the same by Sunday-to-Saturday week, for the weekly management card (Dec 3)
      DATA_DIR/rec_reviews.json   misses and logging errors, for the Reviews tab (coaching only; never change the bonus)
      DATA_DIR/need_rec_cal.txt   rebooked leads whose Calendly booking still has to be looked up (lead_id, email, from)
 
@@ -414,32 +415,39 @@ while d <= TODAY:
 # "new": calls lost that week (not backlog). "older": earlier lost calls and backlog leads he worked that week.
 # Showed counts the week the rebooked call is held, so showed (new + older) x $50 = that week's bonus.
 # Still ahead = credited rebooks whose new call hasn't happened yet; they are part of "rebooked".
-weeks = {}
-wk = lambda x: x - timedelta(days=x.weekday())
-w = wk(SCORE_FROM)
-while w <= TODAY:
-    lo, hi = w, w + timedelta(days=6)
-    inwk = lambda s_: bool(s_) and lo <= p(s_).astimezone(ET).date() <= hi if "T" in str(s_) else bool(s_) and lo.isoformat() <= str(s_) <= hi.isoformat()
-    new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
-    older = [r for r in rows if r not in new and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
-                                                   or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
-    def fn(rs, lost=True):
-        out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if lost else
-                   sum(1 for r in rs if any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])),
-                   rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (lost or inwk(r.get("rebooked_at")))),
-                   showed=sum(1 for r in rs if r.get("bonus") and inwk(r.get("show_date"))),
-                   ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
-        if lost:
-            out["lost"] = len(rs)
-            # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
-            out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
-            out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
-            out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
-        return out
-    weeks[w.isoformat()] = dict(week=w.isoformat(), new=fn(new), older=fn(older, False),
-                                bonus=sum(r["bonus"] for r in rows if inwk(r.get("show_date"))))
-    w += timedelta(days=7)
-json.dump(weeks, open(f"{D}/rec_weeks.json", "w"), indent=0)
+# Sheila, Dec 3: the same funnels by Sunday-to-Saturday week too (rec_weeks_sun.json), for the weekly management card in
+# the Monday "Weekly setter review" thread, so it covers the same dates as the setter funnel card. Gino's Monday scorecard
+# keeps the Monday-to-Sunday weeks (rec_weeks.json).
+def week_funnels(wk):
+  weeks = {}
+  w = wk(SCORE_FROM)
+  while w <= TODAY:
+      lo, hi = w, w + timedelta(days=6)
+      inwk = lambda s_: bool(s_) and lo <= p(s_).astimezone(ET).date() <= hi if "T" in str(s_) else bool(s_) and lo.isoformat() <= str(s_) <= hi.isoformat()
+      new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
+      older = [r for r in rows if r not in new and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
+                                                     or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
+      def fn(rs, lost=True):
+          out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if lost else
+                     sum(1 for r in rs if any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])),
+                     rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (lost or inwk(r.get("rebooked_at")))),
+                     showed=sum(1 for r in rs if r.get("bonus") and inwk(r.get("show_date"))),
+                     ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
+          if lost:
+              out["lost"] = len(rs)
+              # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
+              out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
+              out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
+              out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
+          return out
+      weeks[w.isoformat()] = dict(week=w.isoformat(), new=fn(new), older=fn(older, False),
+                                  bonus=sum(r["bonus"] for r in rows if inwk(r.get("show_date"))))
+      w += timedelta(days=7)
+  return weeks
+
+
+json.dump(week_funnels(lambda x: x - timedelta(days=x.weekday())), open(f"{D}/rec_weeks.json", "w"), indent=0)
+json.dump(week_funnels(lambda x: x - timedelta(days=(x.weekday() + 1) % 7)), open(f"{D}/rec_weeks_sun.json", "w"), indent=0)
 
 json.dump(rows, open(f"{D}/rec_rows.json", "w"), indent=0, default=str)
 json.dump(daily, open(f"{D}/rec_daily.json", "w"), indent=0)
