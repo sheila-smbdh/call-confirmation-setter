@@ -9,7 +9,7 @@ Also writes DIR/plan.json for build_card.py. No network.
 Which days:
 - Tuesday to Friday: the day before (the scored day).
 - Monday: Friday is the scored day; Saturday and Sunday go in the "Weekend (not scored)" line, and last week's calls
-  (Monday to Sunday) go in the "Last week's call confirmation" box (cc_week.json, Dec 3).
+  (Monday to Sunday) go in the "Last week's call confirmation" box (cc_week.json, saved nightly by the tracker run; Dec 3).
 - Saturday and Sunday: nothing is sent (prints SKIP).
 - A scored day Gino took off (#sales-time-off): build_card.py prints SKIP (Dec 3).
 """
@@ -54,11 +54,10 @@ reads += [
 ]
 # Dec 3: a day Gino took off (his post in #sales-time-off, saved by the morning tracker run) gets no scorecard.
 reads.append(("days_off.json", f"{BASE}/call_confirm_raw_records?select=record_id,payload&source=eq.gino_time_off&record_id=eq.{day}"))
-# Dec 3 (Sheila): Monday card only, last week's call confirmation box. Every call scheduled Monday to Sunday last week,
-# from the rows the morning tracker run saves (call_confirm_calls), so the box and the tracker agree.
+# Dec 3 (Sheila): Monday card only, last week's call confirmation box. The nightly tracker run saves one summary per
+# week (source confirm_week), even on weeks no Monday card goes out.
 if weekend:
-    reads.append(("cc_week.json", f"{BASE}/call_confirm_calls?select=row&call_date=gte.{lastwk0}"
-                                  f"&call_date=lte.{lastwk0 + timedelta(days=6)}&order=call_date&limit=1000"))
+    reads.append(("cc_week.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.confirm_week&record_id=eq.{lastwk0}"))
 plan["rec_week"] = lastwk0.isoformat()
 json.dump(plan, open(f"{d}/plan.json", "w"))
 for f, u in reads:

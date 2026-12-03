@@ -35,8 +35,8 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
    - If it prints `SKIP`, stop. Post nothing.
    - Otherwise it prints seven lines (eight on Mondays), `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
      exactly (one request per command; Sheila's Supabase rule). `rec_days.json` and `rec_weeks.json` are call recovery, from Nov 24;
-     `days_off.json` (Dec 3) is the scored day if Gino took it off; on Mondays `cc_week.json` (last, Dec 3) is every call
-     scheduled last week, for the "Last week's call confirmation" box. Each file must be a JSON list; if one holds an
+     `days_off.json` (Dec 3) is the scored day if Gino took it off; on Mondays `cc_week.json` (last, Dec 3) is last week's
+     call confirmation summary, which the nightly tracker run saves every night (source `confirm_week`). Each file must be a JSON list; if one holds an
      error object instead, treat it as a failed step (step 5).
 2. **Build**: `python3 -I scorecard/build_card.py $DIR`.
    - `OK ...`: carry on.
@@ -81,8 +81,9 @@ the weekly approval on Tuesdays (Sheila, Nov 18).
 
 See the docstring at the top of `scorecard/build_card.py`. In short, a miss is an open row on the tracker's Reviews
 tab for that day, so the card and the tracker always agree. Rows Sheila or Jay already marked Excused (for example,
-approved in #cc-gino) leave the card. The Monday "Last week's call confirmation" box (Sheila, Dec 3) counts every call scheduled last week from the tracker's
-call rows: how many reached his queue, how many he worked (called, voicemail or text), and where each worked lead ended
+approved in #cc-gino) leave the card. The Monday "Last week's call confirmation" box (Sheila, Dec 3) shows the weekly summary the nightly tracker run saves
+in Supabase (`confirm_week`, one record per Monday-to-Sunday week, saved even when no Monday card goes out). It counts
+every call scheduled that week from the tracker's call rows: how many reached his queue, how many he worked (called, voicemail or text), and where each worked lead ended
 up (confirmed, he cancelled at 5:45, they cancelled, no response but no 5:45 cancel was allowed, or a missed cancel).
 It's information only: the gate and KPIs stay on the Management tab. Call recovery (Nov 24) comes from the recovery_day records the morning run saves
 in Supabase (`tracker/pipeline/recovery.py`): it's information only, never part of the "X of 7 hit" pill or the bonus.
