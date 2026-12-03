@@ -66,6 +66,12 @@ using row["transcript_calls"]. No transcript, or the prospect didn't clearly con
 Sheila, Nov 20: work Gino does after his shift still counts. Every checkpoint window runs to midnight MT of its day
 (welcome, follow-up and now day-before calls, phone confirmations and the 5:45 cancel), not to 6pm MT.
 
+Sheila, Dec 3: a prospect in contact with the closer needs nothing from Gino. If, from the booking on, the prospect
+texted or emailed the call's closer or had a connected call with them (closer_contact.json, from closer_contact.py),
+no welcome, follow-up or day-before call and no 5:45 cancel is required, and logging it Confirmed is valid. Contact any
+time that day clears a call checkpoint; contact before 5:45 MT clears the cancel. Logging Closer Confirmed still works
+for contact Close can't see (the closer's own phone).
+
 Usage: python3 -I build.py DATA_DIR TODAY(YYYY-MM-DD, ET run date) [preview]  -> DATA_DIR/calls_new.json
   preview: the afternoon pre-check (precheck/ROUTINE.md). Judges TODAY as of now, before its 5:45 MT cutoff, so Gino
   sees what is still open while he can fix it. Never used by the morning tracker run.
@@ -152,6 +158,7 @@ lead_fix = optional("lead_fix.json")
 overrides = optional("overrides.json")
 miss_overrides = optional("miss_overrides.json")   # {"<event id>|welcome|daybefore|545|followup-<date>": "<verified reason>"} (step 7c)
 text_conf = optional("text_confirms.json")   # prospects who confirmed by text (Sheila, Nov 13); see text_confirms.py
+closer_cc = optional("closer_contact.json")   # prospects already talking with someone other than Gino (Dec 3); see closer_contact.py
 alerts = [json.loads(l) for l in open(f"{D}/slack_alerts.jsonl")]
 booked_alerts = [a for a in alerts if a["type"] == "NEW CALL BOOKED"]
 for a in booked_alerts:
@@ -308,6 +315,14 @@ def other_confirmed(lead, t):
     return any(e["lead_id"] == lead and p(e["date_updated"]) <= t
                and fval(e).lower().startswith(("closer confirmed", "setter confirmed")) for e in fev)
 
+def closer_contact(lead, closer_uid, lo, hi):
+    """Sheila, Dec 3: the prospect is in contact with the closer (texted or emailed the closer, or a connected call with
+    the closer) between lo and hi, so Gino doesn't need to reach out. Returns that first contact, or None."""
+    return next((e for e in closer_cc.get(lead) or [] if closer_uid and e["user_id"] == closer_uid
+                 and lo <= p(e["at"]) <= hi), None)
+
+cc_label = lambda e: f'prospect {e["how"]} {e["who"]} ({fmt(p(e["at"]))}' + (f': "{e["what"][:50]}")' if e["what"] else ")")
+
 def queue_check(lead, t):
     """Was this call in Gino's day-before / 5:45 view at time t? Returns (counts, label)."""
     st, uid = status_at(lead, t)
@@ -413,6 +428,8 @@ for ev in scope:
             row["w_required"], row["w_reason"] = "Accepted at booking", "Marked Confirmed by Gino, calendar shows accepted (time not recorded)"
         elif other_confirmed(lead, hi):
             row["w_required"], row["w_reason"] = "No", "Closer or setter already confirmed it (he logged Closer/Setter Confirmed)"
+        elif closer_contact(lead, ev.get("uid"), booked, hi):
+            row["w_required"], row["w_reason"] = "No", "In contact with the closer: " + cc_label(closer_contact(lead, ev.get("uid"), booked, hi))
         elif row["queue"] == "Not in his queue":
             row["w_required"], row["w_reason"] = "Not in his queue", "No Slack alert and never reached a confirmation smart view"
         else:
@@ -428,11 +445,16 @@ for ev in scope:
     db = cd - timedelta(days=1)     # SOP (Nov 13): Friday covers Saturday calls only; Sunday and Monday calls get none
     row["db_date"] = db.isoformat()
     row["db"] = None
-    def need(t):
+    def need(t, cc_until=None):
         if str(overrides.get(lead, "")).startswith("Valid"):
             return "No", "Confirmed by phone; invite couldn't be accepted (valid exception)"
         if other_confirmed(lead, t):
             return "No", "Closer or setter already confirmed it (he logged Closer/Setter Confirmed)"
+        # Sheila, Dec 3: the prospect is talking with the closer, so Gino doesn't reach out. For a call checkpoint, contact
+        # any time that day counts (cc_until = the end of its window); for the 5:45 cancel, contact before 5:45.
+        e = closer_contact(lead, ev.get("uid"), booked, cc_until or t)
+        if e:
+            return "No", "In contact with the closer: " + cc_label(e)
         tc = text_conf.get(lead)
         if tc and p(tc["at"]) <= t:
             return "No", f'Confirmed by text before then ("{tc.get("text", "")[:60]}")'
@@ -457,7 +479,7 @@ for ev in scope:
         elif cancel_at and cancel_at < shift_start(db):
             row["db_required"], row["db_reason"] = "No", "Cancelled or rescheduled before the day before"
         else:
-            row["db_required"], row["db_reason"] = need(shift_start(db))
+            row["db_required"], row["db_reason"] = need(shift_start(db), min(et(db + timedelta(days=1), 2), alive_until))
             if row["db_required"] == "Yes":
                 ok, lab = queue_check(lead, shift_start(db))
                 if not ok:
@@ -519,7 +541,7 @@ for ev in scope:
                 if cancel_at and cancel_at < shift_start(d):
                     f["required"], f["reason"] = "No", "Cancelled or rescheduled before that day"
                 else:
-                    f["required"], f["reason"] = need(shift_start(d))
+                    f["required"], f["reason"] = need(shift_start(d), min(alive_until, et(d + timedelta(days=1), 2)))
                     if f["required"] == "Yes":
                         ok, lab = queue_check(lead, shift_start(d))
                         if not ok:
@@ -554,11 +576,17 @@ for ev in scope:
         if a is True:
             row["check"] = ("Verified: marked Confirmed without a call; invite was already accepted" if no_call
                             else "Verified: invite accepted when he logged it")
-        elif lead in overrides:
+        elif str(overrides.get(lead, "")).startswith("Valid"):
             row["check"] = overrides[lead]
         elif text_conf.get(lead) and p(text_conf[lead]["at"]) <= tc + timedelta(hours=12):
             # Sheila, Nov 18: the prospect's text saying they'll attend makes it confirmed from his point of view.
             row["check"] = f'Valid (confirmed by text): "{text_conf[lead].get("text", "")[:60]}" ({fmt(p(text_conf[lead]["at"]))})'
+        elif closer_contact(lead, ev.get("uid"), booked, tc + timedelta(hours=12)):
+            # Sheila, Dec 3: the prospect was talking with the closer (e.g. told the closer "Yes I got it"), so marking
+            # it Confirmed is fine (Ethan Menkin, Nov 24 #7).
+            row["check"] = "Valid (in contact with the closer): " + cc_label(closer_contact(lead, ev.get("uid"), booked, tc + timedelta(hours=12)))
+        elif lead in overrides:
+            row["check"] = overrides[lead]
         elif a is None and acc_now:
             row["check"] = "Verified: calendar shows accepted (no response email to time it)"
         else:
