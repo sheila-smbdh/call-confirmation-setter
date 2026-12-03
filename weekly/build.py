@@ -12,8 +12,8 @@ import json, os, subprocess, sys
 from datetime import date, datetime, timedelta
 
 D, send = sys.argv[1], date.fromisoformat(sys.argv[2])
-wk0 = send - timedelta(days=7)
-sun = wk0 + timedelta(days=6)
+wk0 = send - timedelta(days=8)   # Sunday to Saturday (Sheila, Dec 3, 2026)
+sat = wk0 + timedelta(days=6)
 
 
 def load(f):
@@ -34,17 +34,17 @@ if runs is None or ccw is None or recw is None:
     stop("a Supabase read failed or returned an error (cc_runs.json, cc_week.json or rec_week.json is not a JSON list)")
 run = runs[0] if runs else {}
 through = date.fromisoformat(run["data_through"]) if run.get("data_through") else None
-if not through or through < sun:
-    stop(f"the tracker has data through {through}, the card needs {sun} (this morning's 5:41am ET tracker run)")
+if not through or through < sat:
+    stop(f"the tracker has data through {through}, the card needs {sat} (this morning's 5:41am ET tracker run)")
 if not ccw or not recw:
-    stop(f"no confirm_week or recovery_week record for {wk0} in Supabase")
+    stop(f"no confirm_week_sun or recovery_week_sun record for {wk0} in Supabase")
 cc, rec = ccw[0]["payload"], recw[0]["payload"]
 
 short = lambda x: x.strftime("%a %b ") + str(x.day)
 rt = datetime.fromisoformat(run["run_id"])
 asof = (f"Data through {through.strftime('%a, %b ')}{through.day} · tracker run "
         f"{rt.strftime('%b ')}{rt.day}, {rt.strftime('%I:%M').lstrip('0')}{rt.strftime('%p').lower()} ET")
-data = {"range": f"{short(wk0)} – {short(sun)}", "asof": asof, "cc": cc, "rec": rec}
+data = {"range": f"{short(wk0)} – {short(sat)}", "asof": asof, "cc": cc, "rec": rec}
 dj = os.path.join(D, "cc-weekly-data.json")
 json.dump(data, open(dj, "w"))
 

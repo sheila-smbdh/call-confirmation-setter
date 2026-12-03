@@ -355,6 +355,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
       It also adds one `confirm_week` record per Monday-to-Sunday week to `call_confirm_raw_records` (Sheila, Dec 3): the
       week's call confirmation summary for the Monday scorecard, rebuilt every night, so a week is saved even when no
       Monday card goes out (e.g. Gino took Friday off). It goes up with the raw records file; no extra step.
+      It also adds `confirm_week_sun` (and `recovery.py` writes `rec_weeks_sun.json`, saved as `recovery_week_sun`): the same
+      summaries by Sunday-to-Saturday week, keyed by the Sunday, for the weekly setter review card (Sheila, Dec 3). Gino's
+      tracker, Weekly tab and bonus weeks stay Monday to Sunday.
     - For each manifest line `<table> <on_conflict> <file>`, one curl (no loops, no scripts):
       `curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/<table>?on_conflict=<on_conflict>" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" -d @<file>`
       Expect 201 (or 200/204). An upsert is safe to repeat, so a failed file can be sent again once.
