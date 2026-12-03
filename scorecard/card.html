@@ -64,6 +64,27 @@
   .fn > .blank { background: transparent; }
   .fl { font-size:9.5px; font-weight:700; color:var(--muted); margin:0 0 2px; }
   .wkl { font-size:11px; padding:2px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; }
+
+  .ccbox { background:#fff; border:1.5px solid var(--b); border-radius:8px; padding:8px 10px 7px; margin-bottom:10px; }
+  .ccbox h3 { font-size:11.5px; color:var(--b); margin-bottom:6px; }
+  .ccbox h3 span { color:var(--muted); font-weight:500; }
+  .cctop { display:grid; grid-template-columns: 1fr 1.25fr; gap:5px; margin-bottom:7px; }
+  .cctop > div { background:var(--b-bg); border-radius:6px; padding:5px 8px; }
+  .cctop .v { font-family:"Inter Display",Inter,sans-serif; font-size:22px; font-weight:700; color:var(--b); line-height:1.1; }
+  .cctop .n { font-size:10px; color:var(--ink); font-weight:600; }
+  .cctop .t { font-size:9.5px; color:var(--muted); }
+  .cctop .side { background:transparent; border:1.5px dashed #cbc8bf; }
+  .cctop .side .v { color:var(--muted); }
+  .bar { display:flex; height:10px; border-radius:5px; overflow:hidden; margin:2px 0 6px; }
+  .bar > div { height:100%; }
+  .ccout { display:grid; grid-template-columns: repeat(5, 1fr); gap:4px; }
+  .ccout > div { border-radius:6px; padding:5px 6px 4px; border-top:4px solid; background:#faf9f6; }
+  .ccout .v { font-family:"Inter Display",Inter,sans-serif; font-size:18px; font-weight:700; line-height:1.1; }
+  .ccout .v small { font-size:10.5px; font-weight:600; color:var(--muted); margin-left:3px; }
+  .ccout .n { font-size:10px; font-weight:700; }
+  .ccout .t { font-size:9px; color:var(--muted); line-height:1.25; margin-top:1px; }
+  .ccnote { font-size:9.5px; color:var(--muted); margin-top:5px; }
+  .ccflow { font-size:11px; margin:-2px 0 6px; } .ccflow b { color:var(--b); } .ccflow span { color:var(--muted); }
 </style>
 </head>
 <body>
@@ -116,6 +137,15 @@ document.getElementById("app").innerHTML = `
 
   <div class="lbl">Call confirmation<span>green = hit · red = missed</span></div>
   <div class="tiles" style="grid-template-columns: repeat(${d.tiles.length}, 1fr)">${tiles(d.tiles)}</div>
+
+  ${d.cc ? `<div class="ccbox"><h3>${d.cc.title} <span>· ${d.cc.range}</span></h3>
+    <div class="ccflow">${d.cc.flow}</div>
+    <div class="cctop"><div><div class="v">${d.cc.worked}</div><div class="n">leads you worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
+      <div class="side"><div class="v">${d.cc.notworked}</div><div class="n" style="color:var(--muted)">not worked</div><div class="t">${d.cc.notworked_note}</div></div></div>
+    ${d.cc.worked ? `<div class="fl">What happened to the ${d.cc.worked} you worked</div>
+    <div class="bar">${d.cc.out.map(o => `<div style="width:${o.v / Math.max(d.cc.worked, 1) * 100}%;background:${o.c}"></div>`).join("")}</div>
+    <div class="ccout">${d.cc.out.map(o => `<div style="border-color:${o.c}"><div class="v" style="color:${o.c}">${o.v}<small>${Math.round(o.v / Math.max(d.cc.worked, 1) * 100)}%</small></div><div class="n">${o.n}</div><div class="t">${o.t}</div></div>`).join("")}</div>` : ""}
+    <div class="ccnote">${d.cc.note}</div></div>` : ""}
 
   ${d.rec ? `<div class="lbl">Call recovery<span>bonus effort · never affects base pay or the bonus check</span></div>
   <div class="sublbl"><span>Did the steps</span><span></span><span>Results that day</span></div>

@@ -2,7 +2,8 @@
 
 Usage: python3 -I scorecard/build_card.py DIR
 Reads DIR/plan.json, runs.json, daily.json, reviews.json, dials.json, and (Nov 24) rec_days.json and rec_weeks.json
-for the call recovery row and funnels (optional: the card still builds without them). Writes DIR/card.json (for render.js) and
+for the call recovery row and funnels, and on Mondays (Dec 3) cc_week.json for last week's call confirmation box
+(all optional: the card still builds without them). Writes DIR/card.json (for render.js) and
 DIR/message.txt (the Slack comment). Prints OK, or STALE / NO DATA with the reason (then send no card), or SKIP
 when Gino took the scored day off (days_off.json, Dec 3; post nothing and message no one).
 
@@ -143,6 +144,57 @@ if rdays or rweek:
                                    f"{(date.fromisoformat(rweek['week']) + timedelta(days=6)).strftime('%a %b')} {(date.fromisoformat(rweek['week']) + timedelta(days=6)).day}",
                           "rows": rows_}
 
+# ---- Dec 3 (Sheila): Monday card only, last week's call confirmation box (information only) ----
+# Every call scheduled Monday to Sunday last week (cc_week.json, the tracker's call rows). "Worked" = he called, left a
+# voicemail or texted on any checkpoint (welcome, follow-up, day-before). Each worked lead counts once, in the first of
+# these that fits: he cancelled at 5:45; confirmed (accepted, or confirmed by phone, text, the closer or a setter);
+# they cancelled, declined or rescheduled; not cancelled when the 5:45 cancel was due (a miss); else no response and the
+# call was kept because no 5:45 cancel was allowed (next-day booking, Sunday or Monday call, booked after 5:45).
+def cc_box(calls, wk):
+    def touched(r):
+        cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
+        return any(c and (c.get("touched") or c.get("text") is True) for c in cps)
+    def outcome(r):
+        why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
+        if (r.get("r_result") or "").startswith("Cancelled"):
+            return 1
+        if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
+            return 0
+        if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
+            return 2
+        if r.get("r_result") == "Not cancelled":
+            return 4
+        return 3
+    inq = [r for r in calls if r.get("queue") != "Not in his queue"]
+    worked = [r for r in inq if touched(r)]
+    rest = [r for r in inq if not touched(r)]
+    out = [0] * 5
+    for r in worked:
+        out[outcome(r)] += 1
+    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
+    late = sum(r.get("w_required") == "Yes" for r in rest)
+    short = lambda x: x.strftime("%a %b ") + str(x.day)
+    return {"title": "Last week's call confirmation", "range": f"{short(wk)} – {short(wk + timedelta(days=6))} (calls scheduled that week)",
+            "flow": f"<b>{len(calls)}</b> round-robin calls scheduled → <b>{len(inq)}</b> reached your queue"
+                    + (f" <span>· {len(calls) - len(inq)} didn't (no Slack alert or smart view)</span>" if len(calls) > len(inq) else ""),
+            "worked": len(worked), "notworked": len(rest),
+            "notworked_note": f"{acc} accepted the invite at booking · {len(rest) - acc - late} held, cancelled or confirmed "
+                              f"before your shift · {late} you didn't reach in time (on Reviews)",
+            "out": [{"v": v, "n": n, "t": t, "c": c} for v, (n, t, c) in zip(out, (
+                ("Confirmed", "accepted the invite, or confirmed by phone or text", "#1f8a4c"),
+                ("You cancelled", "no response by the 5:45 cancel", "#2f5fb3"),
+                ("They cancelled", "prospect cancelled, declined or rescheduled", "#8a6d3b"),
+                ("No response, call kept", "no 5:45 cancel allowed: next-day booking, Sun/Mon call, or booked after 5:45", "#7a8190"),
+                ("Should've cancelled", "no response and not cancelled at 5:45", "#c2362f")))],
+            "note": "Information only, like call recovery: the 100% gate and KPIs stay on the Management tab. A lead counts once, by where it ended up."}
+
+cc = None
+if weekend:
+    ccw = [x["row"] for x in opt("cc_week.json") if isinstance(x, dict) and x.get("row")]
+    if ccw:
+        cc = cc_box(ccw, date.fromisoformat(plan["rec_week"]))
+
+
 def when(text):
     """'(call 11-13 1:00 PM)' or '(booked ..., call 11-13 1:00 PM)' -> 'call Fri 1:00pm ET'."""
     m = re.search(r"call (\d\d)-(\d\d) (\d+:\d\d) ([AP]M)", text)
@@ -206,7 +258,7 @@ if weekend:
 
 fmt = lambda x: x.strftime("%a, %b ") + str(x.day)
 today = date.fromisoformat(plan["today"])
-card = {"day": fmt(day), "sent": f"Sent {fmt(today)}", "stats": stats, "tiles": tiles, "ask": ask, "weekend": wk, "rec": rec}
+card = {"day": fmt(day), "sent": f"Sent {fmt(today)}", "stats": stats, "tiles": tiles, "ask": ask, "weekend": wk, "rec": rec, "cc": cc}
 json.dump(card, open(f"{D}/card.json", "w"), indent=1)
 
 hit = sum(t[3] == "g" for t in tiles)

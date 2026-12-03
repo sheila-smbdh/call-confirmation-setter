@@ -33,9 +33,10 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
 
 1. **Plan**: `python3 -I scorecard/plan.py $TODAY $DIR`.
    - If it prints `SKIP`, stop. Post nothing.
-   - Otherwise it prints seven lines, `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
+   - Otherwise it prints seven lines (eight on Mondays), `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
      exactly (one request per command; Sheila's Supabase rule). `rec_days.json` and `rec_weeks.json` are call recovery, from Nov 24;
-     `days_off.json` (last, Dec 3) is the scored day if Gino took it off. Each file must be a JSON list; if one holds an
+     `days_off.json` (Dec 3) is the scored day if Gino took it off; on Mondays `cc_week.json` (last, Dec 3) is every call
+     scheduled last week, for the "Last week's call confirmation" box. Each file must be a JSON list; if one holds an
      error object instead, treat it as a failed step (step 5).
 2. **Build**: `python3 -I scorecard/build_card.py $DIR`.
    - `OK ...`: carry on.
@@ -44,7 +45,8 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
      "Gino's scorecard wasn't sent: <the STALE line>. Check this morning's tracker run." Then stop.
 3. **Render**: `node scorecard/render.js $DIR` -> `$DIR/scorecard.png`. Look at it once: the date in the title is the
    scored day, seven tiles in the Call confirmation row (Follow-ups was added Nov 19), a Call recovery row of four + three tiles
-   (Nov 24; on Mondays also the "Last week's call recovery" box), and the number of items in "Reply with why" matches the
+   (Nov 24; on Mondays also the "Last week's call recovery" box), on Mondays the "Last week's call confirmation" box
+   right under the Call confirmation tiles (Dec 3: worked vs not worked, and the five outcomes adding up to worked), and the number of items in "Reply with why" matches the
    `to_explain` count from step 2 (recovery items come last and say "Recovery").
 4. **Post** (once only), **as Jay** (Sheila, Dec 3, 2026). The card goes out from Jay DeCristofaro's Slack
    (`U06Q63DTS13`) through Composio's Slack connection (`COMPOSIO_PROXY_EXECUTE`, `toolkit_slug` `slack`; Jay's account
@@ -79,5 +81,8 @@ the weekly approval on Tuesdays (Sheila, Nov 18).
 
 See the docstring at the top of `scorecard/build_card.py`. In short, a miss is an open row on the tracker's Reviews
 tab for that day, so the card and the tracker always agree. Rows Sheila or Jay already marked Excused (for example,
-approved in #cc-gino) leave the card. Call recovery (Nov 24) comes from the recovery_day records the morning run saves
+approved in #cc-gino) leave the card. The Monday "Last week's call confirmation" box (Sheila, Dec 3) counts every call scheduled last week from the tracker's
+call rows: how many reached his queue, how many he worked (called, voicemail or text), and where each worked lead ended
+up (confirmed, he cancelled at 5:45, they cancelled, no response but no 5:45 cancel was allowed, or a missed cancel).
+It's information only: the gate and KPIs stay on the Management tab. Call recovery (Nov 24) comes from the recovery_day records the morning run saves
 in Supabase (`tracker/pipeline/recovery.py`): it's information only, never part of the "X of 7 hit" pill or the bonus.
