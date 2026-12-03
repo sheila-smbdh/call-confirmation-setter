@@ -201,7 +201,7 @@ Gino Binoy started as Call Confirmation Specialist on **Tue Nov 10, 2026**. Thes
 - **Closer or setter already confirmed:** he doesn't call, and logs Closer Confirmed / Setter Confirmed. If they book again and the closer didn't reach them, it's a fresh booking.
 - **Every touch:** double dial → no answer → voicemail + text. Email is no longer part of the sequence (section 3).
 - **Steps he can't do aren't misses:** no voicemail option, a full mailbox, a text that won't send, a call hung up or dropped before the voicemail (rev 4).
-- **Only what was in his queue counts.** A call counts if it reached him through the #call-confirmation Slack alert or the Close smart views. Calls that never reached him don't count against him.
+- **Only what was in his queue counts.** A call counts if it reached him through the #call-confirmation Slack alert or the Close smart views. Calls that never reached him don't count against him. A call rescheduled while the lead was still in Needs Confirmation counts as in his queue, and a call he had with the lead in the 30 minutes before the reschedule is its welcome call (Sheila, Dec 3, 2026).
 
 ### 0.2 Confirmed and logging
 - **Confirmed = invite accepted.** This hasn't changed.

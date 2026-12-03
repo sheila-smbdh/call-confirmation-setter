@@ -415,7 +415,7 @@ wk.freeze_panes = "A2"
 df = wb.create_sheet("Definitions")
 defs = [
     ("Which calls count", "Calendly bookings of the direct discovery event type (booked from the Typeform), including Kevin's bookings that show his own title. S2C calls and closer follow-ups are left out. A reschedule creates a new booking and a new row."),
-    ("In his queue", "Where Gino could see the booking: a 'NEW CALL BOOKED' alert in #call-confirmation (Slack), and/or the lead moving to 'Needs Confirmation' or 'Needs Confirmation - Reschedule' (his confirmation smart views). 'Not in his queue' means neither happened. Those rows are shown but never count toward his gate."),
+    ("In his queue", "Where Gino could see the booking: a 'NEW CALL BOOKED' alert in #call-confirmation (Slack), and/or the lead moving to 'Needs Confirmation' or 'Needs Confirmation - Reschedule' (his confirmation smart views). A call rescheduled while the lead was still in Needs Confirmation stays in his smart view, so it counts too (Sheila, Dec 3), and a call he had with the lead in the 30 minutes before the reschedule counts as its welcome call. Calls moved at or after the original call time, or after he confirmed, don't go back to his views. 'Not in his queue' means none of this happened. Those rows are shown but never count toward his gate."),
     ("Shift", "Monday to Friday, 9:00am to 6:00pm MT (11:00am to 8:00pm ET). All times in this file are ET unless the column says otherwise."),
     ("Booking type", "During shift: booked between 11:00am and 8:00pm ET on a weekday. Overnight: booked any other time; it belongs to the start of his next shift."),
     ("Welcome call: due", "During shift: 15 minutes after booking. Overnight: 30 minutes after his next shift starts (11:30am ET)."),
