@@ -168,11 +168,61 @@ p = os.path.join(DIR, "rec_reviews.json")
 if os.path.exists(p):
     for r in load(p):
         add("recovery_review", r["key"], r, r.get("lead_id"), r.get("date"))
+
+
+# ---------------- Sheila, Dec 3: weekly call confirmation summary ----------------
+# One record per Monday-to-Sunday week (calls by the day they were scheduled), rebuilt every night from the merged call
+# rows, so the week is saved even when no Monday scorecard goes out (e.g. Gino took Friday off). The Monday card shows it
+# as "Last week's call confirmation". Worked = he called, left a voicemail or texted on any checkpoint (welcome,
+# follow-up, day-before). Each worked lead counts once, in the first outcome that fits, in this order: he cancelled at
+# 5:45; confirmed (accepted, or confirmed by phone, text, the closer or a setter); they cancelled, declined or
+# rescheduled; not cancelled when the 5:45 cancel was due (a miss); else no response, and the call was kept because no
+# 5:45 cancel was allowed (next-day booking, Sunday or Monday call, booked after 5:45).
+def cc_touched(r):
+    cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
+    return any(c and (c.get("touched") or c.get("text") is True) for c in cps)
+
+
+def cc_outcome(r):
+    why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
+    if (r.get("r_result") or "").startswith("Cancelled"):
+        return "you_cancelled"
+    if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
+        return "confirmed"
+    if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
+        return "they_cancelled"
+    if r.get("r_result") == "Not cancelled":
+        return "missed_cancel"
+    return "no_response_kept"
+
+
+ALL_CALLS = load(os.path.join(DIR, "calls_all.json")) if os.path.exists(os.path.join(DIR, "calls_all.json")) else []
+cc_weeks = {}
+for r in ALL_CALLS:
+    try:
+        cd = date.fromisoformat(r["call_date"])
+    except (KeyError, TypeError, ValueError):
+        continue
+    cc_weeks.setdefault(date.fromordinal(cd.toordinal() - cd.weekday()), []).append(r)
+for wk, rs in sorted(cc_weeks.items()):
+    inq = [r for r in rs if r.get("queue") != "Not in his queue"]
+    worked = [r for r in inq if cc_touched(r)]
+    rest = [r for r in inq if not cc_touched(r)]
+    out = dict.fromkeys(("confirmed", "you_cancelled", "they_cancelled", "no_response_kept", "missed_cancel"), 0)
+    for r in worked:
+        out[cc_outcome(r)] += 1
+    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
+    late = sum(r.get("w_required") == "Yes" for r in rest)
+    add("confirm_week", wk.isoformat(),
+        {"week": wk.isoformat(), "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked),
+         "not_worked": len(rest), "accepted_at_booking": acc, "before_shift": len(rest) - acc - late, "not_reached": late,
+         "outcomes": out}, None, wk.isoformat())
+
 emit("call_confirm_raw_records", "source,record_id", raw)
 
 # ---------------- calls (from the pipeline's merged rows) ----------------
 calls = []
-for r in (load(os.path.join(DIR, "calls_all.json")) if os.path.exists(os.path.join(DIR, "calls_all.json")) else []):
+for r in ALL_CALLS:
     calls.append({"event_uri": r["event"], "lead_id": r.get("lead_id"), "lead_name": r.get("lead_name"),
                   "email": r.get("email"), "closer": r.get("closer"), "call_date": r.get("call_date"),
                   "call_et": r.get("call_et"), "booked_date": r.get("booked_date"), "booked_et": r.get("booked_et"),

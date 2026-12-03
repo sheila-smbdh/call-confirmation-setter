@@ -352,6 +352,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
     - Download the tracker again (as in step 8) to `$DIR/tracker_after.xlsx`, so the values saved are what the sheet
       shows after this run (Daily, Weekly, Management and Reviews, including Sheila's and Jay's decisions).
     - `python3 -I $P/supa.py $DIR $RUN_ID $DIR/tracker_after.xlsx` -> `$DIR/supa/manifest.tsv` and upload files.
+      It also adds one `confirm_week` record per Monday-to-Sunday week to `call_confirm_raw_records` (Sheila, Dec 3): the
+      week's call confirmation summary for the Monday scorecard, rebuilt every night, so a week is saved even when no
+      Monday card goes out (e.g. Gino took Friday off). It goes up with the raw records file; no extra step.
     - For each manifest line `<table> <on_conflict> <file>`, one curl (no loops, no scripts):
       `curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/<table>?on_conflict=<on_conflict>" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" -d @<file>`
       Expect 201 (or 200/204). An upsert is safe to repeat, so a failed file can be sent again once.

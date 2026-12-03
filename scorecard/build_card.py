@@ -2,7 +2,8 @@
 
 Usage: python3 -I scorecard/build_card.py DIR
 Reads DIR/plan.json, runs.json, daily.json, reviews.json, dials.json, and (Nov 24) rec_days.json and rec_weeks.json
-for the call recovery row and funnels (optional: the card still builds without them). Writes DIR/card.json (for render.js) and
+for the call recovery row and funnels, and on Mondays (Dec 3) cc_week.json, last week's call confirmation summary saved by the nightly run,
+(all optional: the card still builds without them). Writes DIR/card.json (for render.js) and
 DIR/message.txt (the Slack comment). Prints OK, or STALE / NO DATA with the reason (then send no card), or SKIP
 when Gino took the scored day off (days_off.json, Dec 3; post nothing and message no one).
 
@@ -143,6 +144,34 @@ if rdays or rweek:
                                    f"{(date.fromisoformat(rweek['week']) + timedelta(days=6)).strftime('%a %b')} {(date.fromisoformat(rweek['week']) + timedelta(days=6)).day}",
                           "rows": rows_}
 
+# ---- Dec 3 (Sheila): Monday card only, last week's call confirmation box (information only) ----
+# The nightly tracker run saves one summary per week in Supabase (source confirm_week; how it's counted is in
+# tracker/pipeline/supa.py). This only lays it out.
+def cc_box(w):
+    wk = date.fromisoformat(w["week"])
+    short = lambda x: x.strftime("%a %b ") + str(x.day)
+    o, gone = w["outcomes"], w["scheduled"] - w["in_queue"]
+    return {"title": "Last week's call confirmation", "range": f"{short(wk)} – {short(wk + timedelta(days=6))} (calls scheduled that week)",
+            "flow": f"<b>{w['scheduled']}</b> round-robin calls scheduled → <b>{w['in_queue']}</b> reached your queue"
+                    + (f" <span>· {gone} didn't (no Slack alert or smart view)</span>" if gone else ""),
+            "worked": w["worked"], "notworked": w["not_worked"],
+            "notworked_note": f"{w['accepted_at_booking']} accepted the invite at booking · {w['before_shift']} held, cancelled or "
+                              f"confirmed before your shift · {w['not_reached']} you didn't reach in time (on Reviews)",
+            "out": [{"v": o[k], "n": n, "t": t, "c": c} for k, n, t, c in (
+                ("confirmed", "Confirmed", "accepted the invite, or confirmed by phone or text", "#1f8a4c"),
+                ("you_cancelled", "You cancelled", "no response by the 5:45 cancel", "#2f5fb3"),
+                ("they_cancelled", "They cancelled", "prospect cancelled, declined or rescheduled", "#8a6d3b"),
+                ("no_response_kept", "No response, call kept", "no 5:45 cancel allowed: next-day booking, Sun/Mon call, or booked after 5:45", "#7a8190"),
+                ("missed_cancel", "Should've cancelled", "no response and not cancelled at 5:45", "#c2362f"))],
+            "note": "Information only, like call recovery: the 100% gate and KPIs stay on the Management tab. A lead counts once, by where it ended up."}
+
+cc = None
+if weekend:
+    ccw = [x.get("payload") for x in opt("cc_week.json") if isinstance(x, dict) and x.get("payload")]
+    if ccw:
+        cc = cc_box(ccw[0])
+
+
 def when(text):
     """'(call 11-13 1:00 PM)' or '(booked ..., call 11-13 1:00 PM)' -> 'call Fri 1:00pm ET'."""
     m = re.search(r"call (\d\d)-(\d\d) (\d+:\d\d) ([AP]M)", text)
@@ -206,7 +235,7 @@ if weekend:
 
 fmt = lambda x: x.strftime("%a, %b ") + str(x.day)
 today = date.fromisoformat(plan["today"])
-card = {"day": fmt(day), "sent": f"Sent {fmt(today)}", "stats": stats, "tiles": tiles, "ask": ask, "weekend": wk, "rec": rec}
+card = {"day": fmt(day), "sent": f"Sent {fmt(today)}", "stats": stats, "tiles": tiles, "ask": ask, "weekend": wk, "rec": rec, "cc": cc}
 json.dump(card, open(f"{D}/card.json", "w"), indent=1)
 
 hit = sum(t[3] == "g" for t in tiles)
