@@ -60,10 +60,12 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
    - #call-confirmation alerts it already read: same with `source=eq.slack_call_confirmation` -> `$DIR/prev_alerts.json`
    - Its judgments, any run (each is per lead): same without the `last_run_id` filter, for `source=eq.judgment_override`
      -> `$DIR/prev_overrides.json`, `source=eq.lead_fix` -> `$DIR/prev_lead_fix.json`, `source=eq.text_confirmation`
-     -> `$DIR/prev_text.json` (select `record_id,payload`).
+     -> `$DIR/prev_text.json` (select `record_id,payload`), and `source=eq.closer_contact` -> `$DIR/prev_closer.json`
+     (select `payload`; prospects already talking with their closer, Dec 3).
    - Reviews keys already on the tracker: `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_reviews?select=review_key&limit=5000" -o $DIR/review_keys_prev.json`
    - Turn them into the pipeline's files (its own command): `python3 -I precheck/seed.py $DIR`. It writes
-     `cal_invitees.jsonl`, `slack_alerts.jsonl`, `overrides.json`, `lead_fix.json`, `text_confirms.json` and an empty
+     `cal_invitees.jsonl`, `slack_alerts.jsonl`, `overrides.json`, `lead_fix.json`, `text_confirms.json`,
+     `closer_contact.json` and an empty
      `eod_recent.json` (show results don't matter here).
 
 2. **Calendly events**, exactly as runbook step 3 (T-3 to T+14) (a subagent pages them in order into

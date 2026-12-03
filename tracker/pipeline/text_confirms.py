@@ -7,8 +7,9 @@ the run reads them and decides which ones are confirmations.
 
 usage:
   python3 -I text_confirms.py leads DIR    -> DIR/text_check_leads.txt: leads with a day-before call, follow-up call or 5:45 cancel
-                                              required (or can't tell), or a logging error
-                                              (Sheila, Nov 18), whose texts need checking
+                                              required (or can't tell), a logging error (Sheila, Nov 18), or an unfinished
+                                              welcome call, whose texts need checking. The same leads' emails and calls
+                                              are pulled for closer_contact.py (Sheila, Dec 3).
   python3 -I text_confirms.py list DIR     -> prints every inbound text on those leads (from DIR/sms_lead_*.json),
                                               one per line: lead_id | sent at (UTC) | text
 The run then writes DIR/text_confirms.json:
@@ -28,6 +29,8 @@ if mode == "leads":
     leads = sorted({r["lead_id"] for r in rows if r.get("lead_id")
                     and (r.get("db_required") in ("Yes", "Can't tell") or r.get("r_required") in ("Yes", "Can't tell")
                          or r.get("check", "").startswith("Logging error")
+                         # Sheila, Dec 3: a welcome call he didn't finish, in case the prospect is talking with the closer
+                         or (r.get("w_required") == "Yes" and not (r.get("w") or {}).get("finished"))
                          # Sheila, Nov 27 (Nov 25 card #2): follow-up calls stop once they confirm by text too
                          or any(f.get("required") in ("Yes", "Can't tell") for f in r.get("fu") or []))})
     with open(os.path.join(DIR, "text_check_leads.txt"), "w") as fh:

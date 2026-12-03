@@ -230,6 +230,24 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      confirmation: a question, a thanks on its own, a reaction ("Liked ..."), "Done" with nothing else, a reschedule
      or cancel request. If unsure, leave it out (the item then goes to review as usual).
    - If anything was added, run `build.py` again.
+   - **Prospects in contact with the closer** (Sheila, Dec 3: Gino doesn't need to reach out to someone already
+     talking with the closer, so those aren't flagged). For the same leads in `text_check_leads.txt`, two more curls
+     each (the texts are already in `sms_lead_<NN>.json`):
+     `curl -s -u "$CLOSE_API_KEY:" "https://api.close.com/api/v1/activity/email/?lead_id=<lead_id>&_limit=100&_fields=id,lead_id,date_created,direction,user_id,sender,to,subject" -o $DIR/email_lead_<NN>.json`
+     `curl -s -u "$CLOSE_API_KEY:" "https://api.close.com/api/v1/activity/call/?lead_id=<lead_id>&_limit=100&_fields=id,lead_id,date_created,direction,user_id,disposition,duration" -o $DIR/call_lead_<NN>.json`
+     Several leads' GETs can go in one command (literal lead ids, no `$( )`).
+   - Start `closer_contact.json` from the contacts already saved (one curl):
+     `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.closer_contact&select=payload&limit=5000" -o $DIR/closer_prev.json`,
+     then (its own command) `python3 -c` turning it into `$DIR/closer_contact.json` as `{"<lead_id>": [payload without
+     "lead_id", ...]}` (an empty list or a missing file = `{}`).
+   - `python3 -I $P/closer_contact.py $DIR` adds every text or email from the prospect to a team member other than
+     Gino, and every connected call (45s+) between them. Nothing here is a judgment call. build.py then counts only
+     the call's own closer (the Calendly host), from the booking on: the welcome and follow-up calls aren't
+     required if the contact was by the end of that day; the day-before call (by the end of that day) and the 5:45
+     cancel (before 5:45 MT) only if the contact was also from two days before the day before on; and
+     logging it Confirmed is "Valid (in contact with the closer)". Run `build.py` again.
+   - The reason on each item says which contact cleared it. Contact Close can't see (the closer's own phone) still
+     needs Gino to log Closer Confirmed.
 
 7c. **Check Gino's notes before anything becomes a miss** (Sheila, Nov 18: verify his notes against Close before an
    item goes to Reviews or the scorecard)

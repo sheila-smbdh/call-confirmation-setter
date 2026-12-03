@@ -40,10 +40,11 @@ No Close phone number yet? Create one in Close. Any US area code is fine.
 
 You only call discovery calls booked directly with an Enrollment Advisor from the Typeform. Skip any event with S2C in the title (setter-booked calls) and Enrollment Advisor follow-ups.
 
-If the invite isn't accepted, call them, even if they've already texted or talked with their Enrollment Advisor. Check the lead in Close before every touch. If you're unsure, ask Sheila and Jay.
+If the invite isn't accepted, call them, unless they're already in contact with their Enrollment Advisor (below). Check the lead in Close before every touch. If you're unsure, ask Sheila and Jay.
 
 - **Accepted the invite when they booked?** No welcome call needed.
 - **The closer already confirmed the call?** Don't call. Leave the prospect to the closer and log **Closer Confirmed**. If they book again later and the closer hasn't reached them, treat them as a fresh booking.
+- **Already talking with the closer?** (Dec 3) If the prospect is replying to the closer's texts or emails, or has talked with the closer (for example, told them they got or accepted the invite), you don't need to reach out: no welcome, follow-up or day-before call and no 5:45 cancel. For the day-before call and the 5:45 cancel, the contact has to be recent (the last 2 days); if they went quiet after an early reply, do those as usual. Leave them to the closer. The tracker sees texts, emails and calls in Close on its own. If the closer told you about contact that isn't in Close (their own phone), log **Closer Confirmed**.
 - **A setter tried before but never reached them?** Nothing changes: confirm as normal.
 - **Automated texts went out before your call?** That's by design. Still call anyone who hasn't accepted.
 - **Booked overnight for the next day?** Your welcome call that morning is also the day-before call. You don't call twice.

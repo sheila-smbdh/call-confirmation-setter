@@ -115,6 +115,19 @@ for f in sorted(glob.glob(os.path.join(DIR, "sms_lead_*.json"))):
     d = load(f)
     for r in d.get("data", []) if isinstance(d, dict) else []:
         add("close_sms", r.get("id"), r, r.get("lead_id"), r.get("date_created"))
+for f in sorted(glob.glob(os.path.join(DIR, "email_lead_*.json"))):   # Dec 3: read for closer_contact.py
+    d = load(f)
+    for r in d.get("data", []) if isinstance(d, dict) else []:
+        add("close_email", r.get("id"), r, r.get("lead_id"), r.get("date_created"))
+for f in sorted(glob.glob(os.path.join(DIR, "call_lead_*.json"))):
+    d = load(f)
+    for r in d.get("data", []) if isinstance(d, dict) else []:
+        add("close_call", r.get("id"), r, r.get("lead_id"), r.get("date_created"))
+p = os.path.join(DIR, "closer_contact.json")   # Dec 3: prospects talking with someone other than Gino; the precheck reads these back
+if os.path.exists(p):
+    for k, v in load(p).items():
+        for e in v:
+            add("closer_contact", e["id"], dict(e, lead_id=k), k, e.get("at"))
 p = os.path.join(DIR, "days_off.json")   # Dec 3: days Gino took off (#sales-time-off); the scorecard reads these back
 if os.path.exists(p):
     for k, v in load(p).items():

@@ -8,6 +8,7 @@ Reads (each optional; a missing or non-list file counts as empty):
   prev_overrides.json [{"record_id": lead, "payload": {"judgment": ...}}] -> overrides.json
   prev_lead_fix.json  [{"record_id": event_uri, "payload": {"lead_id"}}] -> lead_fix.json
   prev_text.json      [{"record_id": lead, "payload": {"at", "text"}}]   -> text_confirms.json
+  prev_closer.json    [{"payload": {"lead_id", "id", "at", "user_id", ...}}] -> closer_contact.json (Dec 3)
 Also writes an empty eod_recent.json (show results don't matter to the pre-check).
 """
 import json, os, sys
@@ -39,8 +40,16 @@ ov = {x["record_id"]: x["payload"]["judgment"] for x in rows("prev_overrides.jso
 lf = {x["record_id"]: x["payload"]["lead_id"] for x in rows("prev_lead_fix.json") if x.get("payload", {}).get("lead_id")}
 tc = {x["record_id"]: {"at": x["payload"]["at"], "text": x["payload"].get("text", "")}
       for x in rows("prev_text.json") if x.get("payload", {}).get("at")}
+cc = {}
+for x in rows("prev_closer.json"):
+    e = x.get("payload") or {}
+    if e.get("lead_id") and e.get("at") and e.get("user_id"):
+        cc.setdefault(e["lead_id"], []).append({k: e.get(k, "") for k in ("id", "at", "user_id", "who", "how", "what")})
+for v in cc.values():
+    v.sort(key=lambda e: e["at"])
+json.dump(cc, open(f"{D}/closer_contact.json", "w"))
 json.dump(ov, open(f"{D}/overrides.json", "w"))
 json.dump(lf, open(f"{D}/lead_fix.json", "w"))
 json.dump(tc, open(f"{D}/text_confirms.json", "w"))
 json.dump({}, open(f"{D}/eod_recent.json", "w"))
-print(f"seeded: {n_inv} invitee events, {n_al} alerts, {len(ov)} overrides, {len(lf)} lead fixes, {len(tc)} text confirms")
+print(f"seeded: {n_inv} invitee events, {n_al} alerts, {len(ov)} overrides, {len(lf)} lead fixes, {len(tc)} text confirms, {len(cc)} leads in contact with a closer")

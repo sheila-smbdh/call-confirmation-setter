@@ -2,7 +2,20 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-03 (rev 12). **The newest section is first and overrides anything older below it** (0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-03 (rev 13). **The newest section is first and overrides anything older below it** (00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 00000000000. Update Dec 3, 2026 (rev 13): prospects already talking with the closer
+
+From Sheila (Dec 3): the tracker kept flagging calls where Gino didn't reach out because the prospect was already in contact with the closer (replying to the closer, or telling the closer they got or accepted the invite). Jay excused every one (Nov 23 #1–6, Nov 24 #1–7, Nov 25 #1, #3, #4). **Gino doesn't need to reach out to those prospects, and they're no longer flagged.** This replaces the Nov 24/27 rule that he had to log Closer Confirmed for these to clear.
+
+- **What counts as contact:** from the booking on, the prospect texted or emailed the call's closer (the Calendly host), or had a connected call (45 seconds or more) with them, as Close shows it. Any reply counts, not only a confirmation. Automated calendar and Calendly emails, and replies to anyone else (Helen's newsletter, another closer), don't.
+- **What it clears:** the welcome or follow-up call when the contact was by the end of that day; the day-before call (contact by the end of that day) and the 5:45 cancel (contact before 5:45 MT) only when the contact was **recent: from two days before the day before** (for a Thursday call, from Monday 00:00 ET), so a prospect who replied once at booking and then went quiet still gets the day-before call and the cancel (Sheila, Dec 3); and marking the call Confirmed is valid logging ("Valid (in contact with the closer)").
+- **Backtest (Dec 3):** against Jay's approved items in the Nov 23 and Nov 25 threads, the rule clears all 9 closer-contact items (Nov 23 #2–6, Nov 25 #1, #3, #4) and still flags Nov 23 #1 Edmond Roohinian, which Jay called a miss.
+- **Closer Confirmed stays** for contact Close can't see (the closer's own phone, a DM): Gino logs it and the checks are cleared as before.
+- **How the run finds it:** runbook step 7b pulls each checked lead's emails and calls alongside the texts it already pulls; `closer_contact.py` lists the contacts, build.py applies them. No judgment call. The contacts are saved to Supabase (`closer_contact`) so the afternoon pre-check skips them too.
+- Items already on the Reviews tab keep whatever Sheila or Jay decided.
 
 ---
 
