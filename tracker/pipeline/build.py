@@ -73,6 +73,11 @@ time that day clears a call checkpoint; contact before 5:45 MT clears the cancel
 cancel need recent contact: from two days before the day before (e.g. from Mon 00:00 ET for a Wed day-before). Logging Closer Confirmed still works
 for contact Close can't see (the closer's own phone).
 
+Sheila, Dec 3: a reschedule made while the lead was still in Needs Confirmation counts as in his queue ("Smart view
+(rescheduled while in Needs Confirmation)"): the lead never left his smart view, so there's no new status change. A call
+he had with the lead in the 30 minutes before the reschedule is its welcome call (he moved the call on the phone).
+Reschedules made at or after the original call time (Call in Progress) or after he confirmed still aren't in his queue.
+
 Usage: python3 -I build.py DATA_DIR TODAY(YYYY-MM-DD, ET run date) [preview]  -> DATA_DIR/calls_new.json
   preview: the afternoon pre-check (precheck/ROUTINE.md). Judges TODAY as of now, before its 5:45 MT cutoff, so Gino
   sees what is still open while he can fix it. Never used by the morning tracker run.
@@ -387,6 +392,12 @@ for ev in scope:
     in_slack = any(win_lo <= a["t"] <= win_hi and (a["lead_id"] == lead or (a.get("lead_email") or "").lower() == email) for a in booked_alerts)
     in_view = any(win_lo <= ts <= win_hi and new in NC for ts, old, new, uid in status_changes.get(lead, []))
     row["queue"] = "Slack + smart view" if in_slack and in_view else ("Slack only" if in_slack else ("Smart view only" if in_view else "Not in his queue"))
+    # Sheila, Dec 3: a reschedule made while the lead was still in Needs Confirmation stayed in his smart view. Its
+    # status didn't change, so there is no new status change to find; credit it to him. Calls moved at or after the
+    # original call time (status Call in Progress) or after he confirmed (status Confirmed) still aren't in his queue.
+    resched_nc = bool(lead and i.get("old_invitee") and not in_slack and not in_view and status_at(lead, booked)[0] in NC)
+    if resched_nc:
+        row["queue"] = "Smart view (rescheduled while in Needs Confirmation)"
 
     # ---- welcome call ----
     row["w"] = None
@@ -409,7 +420,10 @@ for ev in scope:
         # is the day-before call, so it needs the text. A next-day booking (booked on the day before) doesn't.
         two_plus = booked < et(cd - timedelta(days=1), 0)
         row["w_daybefore_text"] = due_day >= FU_FROM and due_day == cd - timedelta(days=1) and two_plus
-        cp = checkpoint(lead, booked, hi, due, need_text=due_day < NO_TEXT_FROM or row["w_daybefore_text"])
+        # Dec 3: when he moved the call himself on his welcome call (Videsh Ramdass, Nov 20: on the phone 5 min before the
+        # reschedule), that call is the welcome call, so look back 30 minutes before a reschedule made in Needs Confirmation.
+        cp = checkpoint(lead, booked - timedelta(minutes=30) if resched_nc else booked, hi, due,
+                        need_text=due_day < NO_TEXT_FROM or row["w_daybefore_text"])
         # Sheila, Nov 18: the prospect cancelled or declined before he reached them, and he logged 8 (Edgar Parrado).
         f8 = next((p(e["date_updated"]) for e in fev if e["lead_id"] == lead and p(e["date_updated"]) >= booked
                    and fval(e).startswith("8.")), None)
