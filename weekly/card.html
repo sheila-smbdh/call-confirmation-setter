@@ -55,8 +55,8 @@
 <body>
 <div id="app"></div>
 <script>
-/* MOCKUP DATA. Recovery = Supabase recovery_week 2026-11-23 as stored. Confirmation = the numbers from Sheila's
-   sample (confirm_week isn't stored yet; the first record lands with the Dec 4 nightly run). */
+/* MOCKUP DATA, used only when no DATA is passed. The live card gets window.DATA from weekly/build.py (Supabase
+   confirm_week and recovery_week as the nightly tracker run stored them). */
 const SAMPLE = {
   range: "Mon Nov 23 – Sun Nov 29", asof: "Data through Wed, Dec 2 · tracker run Dec 3, 5:41am ET",
   cc: { scheduled: 135, in_queue: 121, worked: 74, not_worked: 47, accepted_at_booking: 28, before_shift: 14, not_reached: 5,
