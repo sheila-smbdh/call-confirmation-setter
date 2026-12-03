@@ -33,6 +33,12 @@
   .out .v { font-size:19px; font-weight:700; line-height:1.1; }
   .out .v small { font-size:10.5px; font-weight:600; color:var(--muted); margin-left:3px; }
   .out .n { font-size:10px; font-weight:700; } .out .t { font-size:9px; color:var(--muted); line-height:1.25; margin-top:1px; }
+  .nw { list-style:none; margin-top:4px; }
+  .nw li { font-size:11.5px; line-height:1.4; padding-left:14px; position:relative; color:var(--ink); }
+  .nw li::before { content:""; position:absolute; left:2px; top:6px; width:7px; height:7px; border-radius:50%; }
+  .nw li.ok::before { background:var(--g); } .nw li.miss::before { background:var(--r); }
+  .nw li.ok b { color:var(--g); } .nw li.miss b { color:var(--r); }
+  .nw li span { color:var(--muted); font-size:10.5px; }
   .note { font-size:9.5px; color:var(--muted); margin-top:6px; }
 
   .fw { display:grid; grid-template-columns: 5fr 1.1fr; gap:5px; }
@@ -70,13 +76,13 @@ const cell = (v, l, cls = "") => `<div class="${cls}"><div class="v">${v}</div><
 const split = [[n.no_show, "no-shows"], [n.cancel, "cancels"], [n.resched, "reschedule requests"]].filter(x => x[0] != null).map(x => x.join(" ")).join(" · ");
 
 document.getElementById("app").innerHTML = `
-  <div class="head"><h1>Gino · weekly results <span>· ${d.range}</span></h1>${window.DATA ? "" : `<span class="sample">MOCKUP</span>`}</div>
-  <div class="sub">Call confirmation and call recovery for the week · ${d.asof}</div>
+  <div class="head"><h1>Call Confirmation Specialist <span>· weekly results</span></h1>${window.DATA ? "" : `<span class="sample">MOCKUP</span>`}</div>
+  <div class="sub"><b style="color:var(--ink)">${d.range}</b> · ${d.asof}</div>
 
   <div class="box"><h3>Call confirmation <span>· calls scheduled that week</span></h3>
-    <div class="flow"><b>${c.scheduled}</b> round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
+    <div class="flow"><b>${c.scheduled}</b> S2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
     <div class="top"><div><div class="v">${c.worked}</div><div class="n">leads he worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
-      <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><div class="t">${c.accepted_at_booking} accepted the invite at booking · ${c.before_shift} held, cancelled or confirmed before his shift · ${c.not_reached} he didn't reach in time (on Reviews)</div></div></div>
+      <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li><li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· a miss, on Reviews</span></li></ul></div></div>
     <div class="fl">What happened to the ${c.worked} he worked</div>
     <div class="bar">${OUT.map(([k, , , col]) => `<div style="width:${o[k] / Math.max(c.worked, 1) * 100}%;background:${col}"></div>`).join("")}</div>
     <div class="out">${OUT.map(([k, lab, t, col]) => `<div style="border-color:${col}"><div class="v" style="color:${col}">${o[k]}<small>${pct(o[k])}%</small></div><div class="n">${lab}</div><div class="t">${t}</div></div>`).join("")}</div>
