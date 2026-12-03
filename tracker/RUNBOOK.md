@@ -13,6 +13,8 @@ May, without asking:
 - Write to the tracker: replace the Calls, Recovery, Daily, Weekly, Definitions and Data Sources tabs (Recovery from Nov 24,
   once Sheila adds it to her standing approval; until then, skip the Recovery tab and say so in the run summary); append new rows to
   Reviews (columns A-G and L); write Management!K5 (run time) and Management!M5 (data through).
+- Reviews H-J "Excused" on misses dated on a day Gino took off per his #sales-time-off post (Sheila, Dec 3; same
+  rows and same rules as below, J = "Day off (Slack)"), once Sheila adds this to her standing approval.
 - Reviews H-J from Sheila's or Jay's decisions in #cc-gino (`slack_match.py` decides; Sheila, Nov 18: they decide
   every scorecard item in its thread and no longer edit the Reviews tab by hand). On rows whose H, I and J are all
   blank, and on rows this run filled from Slack earlier (J ends in "(Slack)") when a newer Sheila/Jay reply changes
@@ -63,6 +65,7 @@ only if EVERY part of it is on its safe list. Nobody is there to approve a promp
 | #call-confirmation (Zapier alerts) | `C0CF5TGANMT` |
 | #closer-eod (Nero EOD posts) | `C06RE8S1L4V` |
 | #cc-gino (scorecard threads, Tuesday reminder, Gino's exception requests) | `C0CG28G7TQT` |
+| #sales-time-off (Gino's days off, read only) / Gino (Slack) | `C0BNBF35K7D` / `U0CFPJZQHGQ` |
 | Supabase setter-data | ref `suoblmuvrmyfmuvlhqce`, tables `public.call_confirm_*` (`tracker/supabase/call_confirmation_schema.sql`) |
 | Sheila / Jay (Slack) | `U0BM6J8KM32` / `U06Q63DTS13` |
 
@@ -110,6 +113,16 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - #closer-eod EOD reports dated T-3 to TODAY (read thread replies for corrections) -> `$DIR/eod_recent.json`:
      `{"YYYY-MM-DD|lead_FULLID": ["Showed" | "No-show" | "Cancelled" | "Rescheduled" | "Needs confirmation" | "Follow-up", "Closer name"]}`.
      Never guess attendance; unresolved = "Needs confirmation".
+
+   - #sales-time-off (`C0BNBF35K7D`; Sheila, Dec 3): Gino's days off -> `$DIR/days_off.json`. Read the last 60 days of the
+     channel (people post weeks ahead, so the dates can be in the future). Use only "Sales Time Off" form posts that
+     name Gino (`<@U0CFPJZQHGQ>`) as the one taking time off ("*First day off* YYYY-MM-DD", "*Last day off* YYYY-MM-DD").
+     Write every weekday from the first to the last day off, inclusive, as
+     `{"YYYY-MM-DD": {"ts": "<post ts>", "link": "https://dylanhelen.slack.com/archives/C0BNBF35K7D/p<ts without the dot>", "note": "<the optional note>"}}`.
+     A post whose note says it's a half day or that he'll still work part of the day is not a day off: leave those
+     dates out and list them in the run summary for Sheila. If he has no posts, write `{}`.
+     A day off excuses every miss dated that day (slack_match.py; logging errors still go to review), the Daily tab
+     notes it, and the morning scorecard sends nothing for it (step 12 saves the days to Supabase for it).
 
 4b. **#cc-gino: decisions from Sheila or Jay (scorecard threads and exceptions)** (a subagent keeps this out of your context)
    - Read where the last scan stopped:
@@ -253,6 +266,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
        task or note backs it up). The fix is Gino creating the task, which pauses the sequence automatically.
    - `python3 -I $P/export.py $DIR $DIR/tracker_out.xlsx $TODAY`
    - `python3 -I $P/slack_match.py $DIR $DIR/tracker_live.xlsx` -> `slack_decisions.json`, `reviews_fill.json`.
+     It also excuses every miss (and recovery miss) dated on a day in `days_off.json` (Sheila, Dec 3): H "Excused",
+     I "Day off: Gino took <day> off (#sales-time-off) <link>", J "Day off (Slack)", on new rows and on existing rows
+     whose H-J are blank. A Sheila or Jay decision on the same item in #cc-gino wins.
    - `python3 -I $P/reviews.py $DIR` -> `reviews_append.json` (rows Sheila or Jay already approved in Slack come
      pre-decided).
    - General rules (approvals with scope "general rule going forward") are hints only (Sheila, Nov 13): read the new

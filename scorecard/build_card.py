@@ -3,7 +3,8 @@
 Usage: python3 -I scorecard/build_card.py DIR
 Reads DIR/plan.json, runs.json, daily.json, reviews.json, dials.json, and (Nov 24) rec_days.json and rec_weeks.json
 for the call recovery row and funnels (optional: the card still builds without them). Writes DIR/card.json (for render.js) and
-DIR/message.txt (the Slack comment). Prints OK, or STALE / NO DATA with the reason (then send no card).
+DIR/message.txt (the Slack comment). Prints OK, or STALE / NO DATA with the reason (then send no card), or SKIP
+when Gino took the scored day off (days_off.json, Dec 3; post nothing and message no one).
 
 How each tile is counted (the same rules as the tracker's Reviews tab, docs/DECISIONS.md, newest sections first):
 - A miss is a Reviews row for that day. Rows Sheila or Jay marked "Excused" don't count and leave the total too.
@@ -39,6 +40,15 @@ plan, runs, daily, reviews, dials = ld("plan.json"), ld("runs.json"), ld("daily.
 day = date.fromisoformat(plan["day"])
 weekend = [date.fromisoformat(x) for x in plan["weekend"]]
 rows = {r["day"]: r["row"] for r in daily}
+
+# Dec 3 (Sheila): no scorecard for a day Gino took off. The morning tracker run saves his #sales-time-off posts.
+try:
+    off = ld("days_off.json")
+except FileNotFoundError:
+    off = []
+if isinstance(off, list) and any(x.get("record_id") == plan["day"] for x in off):
+    print(f"SKIP: Gino took {day} off (#sales-time-off). Send no card.")
+    sys.exit(0)
 
 through = date.fromisoformat(runs[0]["data_through"]) if runs and runs[0].get("data_through") else None
 if not through or through < day or plan["day"] not in rows:

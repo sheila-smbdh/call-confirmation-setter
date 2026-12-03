@@ -7,6 +7,9 @@ numbered item, so Sheila and Jay have his side before they decide the Reviews ta
 - Tuesday to Friday: the card covers the day before.
 - Monday: the card covers Friday, plus one "Weekend (not scored)" line for Saturday and Sunday.
 - Saturday and Sunday: nothing is sent.
+- A day Gino took off: nothing is sent for it (Sheila, Dec 3). He logs time off in #sales-time-off (`C0BNBF35K7D`); the
+  morning tracker run saves those days, and every miss on them is excused on the Reviews tab. If the scored day is a
+  Monday he was off, Tuesday's run sends nothing; if Friday was his day off, Monday's run sends nothing.
 
 ## What this run may and may not do (Sheila's standing approval, Nov 13, 2026)
 
@@ -29,11 +32,13 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
 
 1. **Plan**: `python3 -I scorecard/plan.py $TODAY $DIR`.
    - If it prints `SKIP`, stop. Post nothing.
-   - Otherwise it prints six lines, `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
-     exactly (one request per command; Sheila's Supabase rule). The last two (`rec_days.json`, `rec_weeks.json`) are call recovery, from Nov 24. Each file must be a JSON list; if one holds an
+   - Otherwise it prints seven lines, `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
+     exactly (one request per command; Sheila's Supabase rule). `rec_days.json` and `rec_weeks.json` are call recovery, from Nov 24;
+     `days_off.json` (last, Dec 3) is the scored day if Gino took it off. Each file must be a JSON list; if one holds an
      error object instead, treat it as a failed step (step 5).
 2. **Build**: `python3 -I scorecard/build_card.py $DIR`.
    - `OK ...`: carry on.
+   - `SKIP: Gino took <day> off ...` (Dec 3): post nothing, DM no one, and finish with that line.
    - `STALE ...`: this morning's tracker run didn't finish (or is still running). Post nothing to #cc-gino. DM Sheila one line:
      "Gino's scorecard wasn't sent: <the STALE line>. Check this morning's tracker run." Then stop.
 3. **Render**: `node scorecard/render.js $DIR` -> `$DIR/scorecard.png`. Look at it once: the date in the title is the

@@ -10,6 +10,7 @@ Which days:
 - Tuesday to Friday: the day before (the scored day).
 - Monday: Friday is the scored day; Saturday and Sunday go in the "Weekend (not scored)" line.
 - Saturday and Sunday: nothing is sent (prints SKIP).
+- A scored day Gino took off (#sales-time-off): build_card.py prints SKIP (Dec 3).
 """
 import json, os, sys
 from datetime import date, datetime, time, timedelta
@@ -50,6 +51,8 @@ reads += [
     ("rec_days.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.recovery_day&record_id=gte.{lastwk0}&record_id=lte.{last}"),
     ("rec_weeks.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.recovery_week&record_id=eq.{lastwk0}"),
 ]
+# Dec 3: a day Gino took off (his post in #sales-time-off, saved by the morning tracker run) gets no scorecard.
+reads.append(("days_off.json", f"{BASE}/call_confirm_raw_records?select=record_id,payload&source=eq.gino_time_off&record_id=eq.{day}"))
 plan["rec_week"] = lastwk0.isoformat()
 json.dump(plan, open(f"{d}/plan.json", "w"))
 for f, u in reads:

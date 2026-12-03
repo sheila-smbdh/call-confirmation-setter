@@ -341,6 +341,12 @@ DF = {DS: "E2EFDA", OV: "C6E0B4", "Welcome: not counted": "EDEDED", DB: "FFF2CC"
 headers(dy, names, DF, {})
 notes = {"2026-11-10": "First day. Jay told Gino to do welcome calls only, so Nov 10 day-before calls and 5:45 cancels (for Nov 11 calls) don't count toward the gate.",
          "2026-11-11": "Day-before and 5:45 columns are for the next day's calls (Friday covers Saturday to Monday calls)."}
+try:   # Dec 3: days Gino took off (his posts in #sales-time-off, RUNBOOK step 4)
+    DAYS_OFF = json.load(open(f"{D}/days_off.json"))
+except FileNotFoundError:
+    DAYS_OFF = {}
+for d_, o in DAYS_OFF.items():
+    notes.setdefault(d_, "Day off (Gino's post in #sales-time-off): not working, so his misses that day are excused.")
 for d_ in ALL_DAYS:
     notes.setdefault(d_.isoformat(), "Weekend: no shift. Anything Gino did is still captured." if d_.weekday() >= 5 else "")
 for i, d in enumerate([d_.isoformat() for d_ in ALL_DAYS], 3):
@@ -433,6 +439,7 @@ defs = [
     ("Can't tell", "The invite is accepted now but there is no calendar response email to show when. These don't count toward the gate."),
     ("Counts toward gate", "Nov 10 day-before calls and 5:45 cancels don't count: Jay told Gino to do welcome calls only on his first day."),
     ("Weekends", "No shift on Saturday or Sunday, so nothing is due. Weekend bookings are overnight bookings, due at the start of Monday's shift. On Friday he does the day-before call and 5:45 cancel for Saturday calls only. Sunday and Monday calls have no day-before call or 5:45 cancel (SOP, Nov 13). The update still runs every day so anything Gino does on a weekend is captured."),
+    ("Days off", "From Dec 3 (Sheila): a weekday Gino took off, per his post in #sales-time-off (the 'Sales Time Off' form: first and last day off), isn't a working day. Every miss dated that day goes on the Reviews tab already marked Excused (J says 'Day off (Slack)'), so it never counts against KPI 1, and no scorecard is posted for that day. Logging errors still go to review. A half day isn't a day off. If Sheila or Jay decide one of those items in #cc-gino, their decision wins."),
     ("100% gate", "Every checkpoint that counts must be finished: overnight and during-shift welcome calls, daily follow-up calls (from Nov 19), day-before calls and 5:45 cancels. Weekly, Monday to Sunday."),
     ("Logging check", "Every time Gino recorded an invite as accepted (Call Confirmation 1, 3 or 9, the 'Confirmed and Accepted' outcome, or moving the lead to 'Confirmed'), it's checked against the calendar response emails at that moment. Not accepted then: the prospect's texts, his notes on the lead and his call transcript are read (Sheila, Nov 18). The prospect texted that they'll attend ('accept', 'I will be there') = valid (confirmed by text). The call transcript shows the prospect verbally confirmed they'll be on the call = valid (confirmed by phone), with or without a technical problem accepting (Sheila, Nov 24). Otherwise = logging error. If Sheila or Jay already approved it in #cc-gino, the Reviews row is filled in as Excused with a link."),
     ("Call recovery: lost call", "From Nov 24 (Sheila): a lead that lands in 'No Show - Recovery', 'Cancelled - Recovery' or 'Reschedule Request - Recovery', including his own 5:45 day-before cancels. A backlog lead he logs a Call Recovery day on gets a row too. Lost calls the closer never moved (found only by Zoom) aren't in his smart views, so they aren't scored. One row per lost call on the Recovery tab."),

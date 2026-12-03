@@ -115,6 +115,10 @@ for f in sorted(glob.glob(os.path.join(DIR, "sms_lead_*.json"))):
     d = load(f)
     for r in d.get("data", []) if isinstance(d, dict) else []:
         add("close_sms", r.get("id"), r, r.get("lead_id"), r.get("date_created"))
+p = os.path.join(DIR, "days_off.json")   # Dec 3: days Gino took off (#sales-time-off); the scorecard reads these back
+if os.path.exists(p):
+    for k, v in load(p).items():
+        add("gino_time_off", k, dict(v, date=k), None, k)
 p = os.path.join(DIR, "text_confirms.json")
 if os.path.exists(p):
     for k, v in load(p).items():
