@@ -11,3 +11,4 @@ scorecard/data/
 
 # Afternoon pre-check data (lead PII): never commit
 precheck/data/
+weekly/data/
