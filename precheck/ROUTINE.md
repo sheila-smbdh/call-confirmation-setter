@@ -10,6 +10,7 @@ deadline: anything he does after his shift still counts, to midnight MT (`docs/D
 
 - Monday to Thursday: covers today, for tomorrow's scorecard. Friday: covers Friday, for Monday's scorecard.
 - Saturday and Sunday: nothing is sent.
+- A day Gino took off (his post in #sales-time-off): nothing is sent, and no one gets a DM (Sheila, Dec 3).
 - It is a heads-up only. It writes nothing to the tracker or Supabase; the morning run (`tracker/RUNBOOK.md`) still
   decides what goes to Reviews and the scorecard.
 
@@ -41,6 +42,14 @@ reach step 6, skip anything optional and post. If it would be after 6pm MT, don'
 `TODAY` = **today's** date in US Eastern (YYYY-MM-DD) (not yesterday, unlike the morning run). If it is a Saturday or
 Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY minus 4 days, etc.
 `mkdir -p $DIR` (its own command).
+
+0. **Day off?** (Sheila, Dec 3) Gino logs time off in #sales-time-off (`C0BNBF35K7D`); the morning run saves those days.
+   - `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.gino_time_off&record_id=eq.<TODAY>&select=record_id" -o $DIR/day_off.json`
+     If it holds a row, he's off today: stop. Post nothing, DM no one, and finish with "No pre-check: Gino took <TODAY> off."
+   - In case he posted after this morning's run (e.g. a sick day): `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?source=eq.slack_sales_time_off&select=last_ts" -o $DIR/sto_state.json`,
+     then read only the #sales-time-off messages newer than that `last_ts` (if there is no row, the last 14 days). If
+     a "Sales Time Off" form post names Gino (`<@U0CFPJZQHGQ>`) with TODAY between its first and last day off, and its
+     note doesn't say half day, stop the same way. Read only; the next morning run saves it.
 
 1. **Start from this morning's run** (Supabase reads, one curl each):
    - `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_runs?select=run_id,today,status&order=run_id.desc&limit=1" -o $DIR/run_prev.json`
