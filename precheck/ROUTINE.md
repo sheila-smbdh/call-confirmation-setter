@@ -21,6 +21,7 @@ May, without asking (once Sheila adds this run to her standing approvals):
   tables (GET only).
 - Post **one** message per day to #cc-gino (`C0CG28G7TQT`): the contents of `$DIR/message.txt`, and, when
   `$DIR/thread.txt` isn't empty, **one** thread reply under that message with the contents of `$DIR/thread.txt`.
+  Both go out as Jay (Sheila, Dec 3, 2026), through Composio's Slack connection for Jay; see step 7.
 - If a step fails or the post would land after 6pm MT: one Slack DM to Sheila (`U0BM6J8KM32`) saying what went wrong.
 
 Must not:
@@ -101,10 +102,20 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
    - Read the last few messages in `C0CG28G7TQT` (`slack_read_channel`). If today's pre-check is already there, don't
      post it again: if `thread.txt` isn't empty and that message has no thread reply from this run yet
      (`slack_read_thread`), post only the thread reply (below) under it; otherwise stop.
-   - If it is before 6pm MT: `slack_send_message` to `C0CG28G7TQT` with the exact text of `message.txt` (it tags Gino
-     as `<@U0CFPJZQHGQ>`). Post it even when nothing is open (it then says so).
-   - Then, if `thread.txt` isn't empty: `slack_send_message` to `C0CG28G7TQT` with `thread_ts` set to the `ts` the
-     main post returned, and the exact text of `thread.txt`. Don't broadcast it to the channel.
+   - Both posts go out **as Jay** (Sheila, Dec 3, 2026): from Jay DeCristofaro's Slack (`U06Q63DTS13`) through
+     Composio's Slack connection (`COMPOSIO_PROXY_EXECUTE`, `toolkit_slug` `slack`; Jay's account is the default Slack
+     account there), never through the Slack connector, which posts as Sheila. First check the account:
+     `POST /auth.test` must return `user_id` `U06Q63DTS13`. Keep using the Slack connector for reads.
+   - If it is before 6pm MT: `POST /chat.postMessage` with body `{"channel": "C0CG28G7TQT", "text": "<the exact text
+     of message.txt>"}` (it tags Gino as `<@U0CFPJZQHGQ>`). Post it even when nothing is open (it then says so). Keep
+     the `ts` it returns.
+   - Then, if `thread.txt` isn't empty: `POST /chat.postMessage` with body `{"channel": "C0CG28G7TQT", "thread_ts":
+     "<that ts>", "text": "<the exact text of thread.txt>"}`. Don't broadcast it to the channel (no `reply_broadcast`).
+   - **Fallback to Sheila's account**: if `auth.test` doesn't return `U06Q63DTS13`, or Composio fails at any point,
+     read the channel (and the thread) again and send only what isn't there yet through the Slack connector instead
+     (`slack_send_message` to `C0CG28G7TQT` with the exact text, and with `thread_ts` for the thread reply). Then DM
+     Sheila one line: "Gino's pre-check went out from your account because posting as Jay failed: <why>." A thread
+     reply goes under the main post whichever account posted it.
 
 8. **If anything fails** before the post, or it is already 6pm MT: post nothing to #cc-gino. DM Sheila one line: "Gino's
    pre-check wasn't sent: <which step and why>." If a post call fails partway, read the channel (and the thread) before retrying. If the main post went out but the

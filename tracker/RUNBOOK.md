@@ -183,6 +183,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
        that card (e.g. Nov 16 #1 Dean B, Nov 17 #2 Inderjeet Harika: excused). Where Slack alone would say "unclear" or
        "no response" for an item that table decides, use the table: `decided_by` "Sheila", `decision_summary`
        "Decided in a session (decisions log, <section>)". Slack still wins if a later reply changes it.
+     - From Dec 3, 2026 the morning scorecard card and the afternoon pre-check (main post and its numbered thread
+       reply) are posted from Jay's Slack account (`U06Q63DTS13`) by the routines. Those posts are never a decision:
+       only Jay's replies in a thread count, never the card or pre-check text itself, even though it shows as Jay's.
      - Gino's replies are context only; on their own they never decide an item (only through "Confirmed" above). An
        item nobody decided stays "no response".
      - When Sheila says an item was a Claude error or that Gino was compliant, that's approved, even if Jay deferred.
