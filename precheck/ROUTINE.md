@@ -47,7 +47,7 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
    - `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.gino_time_off&record_id=eq.<TODAY>&select=record_id" -o $DIR/day_off.json`
      If it holds a row, he's off today: stop. Post nothing, DM no one, and finish with "No pre-check: Gino took <TODAY> off."
    - In case he posted after this morning's run (e.g. a sick day): `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?source=eq.slack_sales_time_off&select=last_ts" -o $DIR/sto_state.json`,
-     then read only the #sales-time-off messages newer than that `last_ts` (if there is no row, the last 14 days). If
+     then read only the #sales-time-off messages newer than that `last_ts` (if there is no row yet, only today's messages). If
      a "Sales Time Off" form post names Gino (`<@U0CFPJZQHGQ>`) with TODAY between its first and last day off, and its
      note doesn't say half day, stop the same way. Read only; the next morning run saves it.
 

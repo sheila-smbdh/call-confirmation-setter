@@ -118,16 +118,20 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      - Where the last read stopped, and the days already saved (one curl each):
        `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_sync_state?source=eq.slack_sales_time_off&select=*" -o $DIR/sto_state.json`
        `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.gino_time_off&select=record_id,payload&limit=5000" -o $DIR/days_off_prev.json`
-     - If there is no state row (the first run): read the last 60 days of the channel (people post weeks ahead, so the
-       dates can be in the future). Otherwise read only messages newer than its `last_ts` (`oldest` = `last_ts`; skip
-       the message with that exact ts). Never re-read the older history.
+     - If there is no state row (the first run): read only the messages posted on TODAY (yesterday, 00:00 ET to now),
+       and add Gino's one earlier post by hand instead of reading the history (Sheila, Dec 3: he joined Nov 26 and that
+       is his only time off so far): `2026-11-30` and `2026-12-01`, both with `"ts": "1795711234.912159"`,
+       `"link": "https://dylanhelen.slack.com/archives/C0BNBF35K7D/p1795711234912159"`, `"note": ""`.
+       Otherwise read only messages newer than its `last_ts` (`oldest` = `last_ts`; skip the message with that exact
+       ts). Never read the older history.
      - Start `days_off.json` from `days_off_prev.json` (`{record_id: payload without "date"}`), then add the new posts.
        Use only "Sales Time Off" form posts that name Gino (`<@U0CFPJZQHGQ>`) as the one taking time off ("*First day
        off* YYYY-MM-DD", "*Last day off* YYYY-MM-DD"): every weekday from the first to the last day off, inclusive, as
        `{"YYYY-MM-DD": {"ts": "<post ts>", "link": "https://dylanhelen.slack.com/archives/C0BNBF35K7D/p<ts without the dot>", "note": "<the optional note>"}}`.
        A post whose note says it's a half day or that he'll still work part of the day is not a day off: leave those
        dates out and list them in the run summary for Sheila. If he has none, write `{}`.
-     - Note the newest message ts read (any message, not only Gino's), for step 12. If nothing new was read, keep the old `last_ts`.
+     - Note the newest message ts read (any message, not only Gino's), for step 12. If nothing new was read, keep the
+       old `last_ts` (on the first run with nothing read, use `1795711234.912159`).
      - A post Gino deletes or edits after it was read isn't picked up again: if he says a day off changed, list it in
        the run summary for Sheila.
      A day off excuses every miss dated that day (slack_match.py; logging errors still go to review), the Daily tab
