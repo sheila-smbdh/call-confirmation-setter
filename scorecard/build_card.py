@@ -126,6 +126,12 @@ if rdays or rweek:
            "result": [["Rebooked", str(rd.get("rebooked", 0)), "by you in Calendly", "i"],
                       ["Showed", str(rd.get("shows", 0)), "rebooked earlier", "i"],
                       ["Bonus", f"${rd.get('bonus', 0)}", "from those shows", "i"]]}
+    def stl(n):
+        """Sheila, Dec 4: median speed to lead under "you worked", from landing in recovery to his first call."""
+        m = lambda v: f"{v} min" if v < 90 else f"{v / 60:.1f} h"
+        parts = [f"{m(n[f'stl_{k}_median'])} {lab} ({n[f'stl_{k}_n']})" for k, lab in (("in", "in shift"), ("out", "outside"))
+                 if n.get(f"stl_{k}_median") is not None]
+        return "median to 1st call: " + " · ".join(parts) if parts else ""
     if rweek and weekend:   # Monday card only (Sheila, Nov 24): Tue-Fri cards stay short
         n, o = rweek["new"], rweek["older"]
         # two funnels (Sheila, Nov 24). Showed counts the week the new call is held, so showed x $50 = the bonus.
@@ -133,7 +139,7 @@ if rdays or rweek:
         # Sheila, Nov 30: show what the lost calls were. Weeks stored before the split have no counts.
         split = [f"{n[k]} {lab}" for k, lab in (("no_show", "no-shows"), ("cancel", "cancels"), ("resched", "reschedule requests")) if k in n]
         rows_ = [["Lost last week" + (": " + " · ".join(split) if split else ""),
-                  [[str(n["lost"]), "lost calls"], [str(n["worked"]), "you worked"], [str(n["rebooked"]), "rebooked"],
+                  [[str(n["lost"]), "lost calls"], [str(n["worked"]), "you worked", "", stl(n)], [str(n["rebooked"]), "rebooked"],
                    [str(n["showed"]), "showed"], [str(n["ahead"]), "still ahead"]]],
                  ["Older lost calls + backlog",
                   [["", "", "blank"], [str(o["worked"]), "you worked"], [str(o["rebooked"]), "rebooked"],

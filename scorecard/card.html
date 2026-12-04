@@ -62,6 +62,7 @@
   .fn .n { font-size:9.5px; color:var(--muted); }
   .fn > .pay { background:var(--g-bg); } .fn .pay .v { color:var(--g); }
   .fn > .blank { background: transparent; }
+  .fn .st { font-size:8.5px; color:var(--muted); line-height:1.25; margin-top:2px; }
   .fl { font-size:9.5px; font-weight:700; color:var(--muted); margin:0 0 2px; }
   .wkl { font-size:11px; padding:2px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; }
 
@@ -151,7 +152,7 @@ document.getElementById("app").innerHTML = `
   <div class="sublbl"><span>Did the steps</span><span></span><span>Results that day</span></div>
   <div class="tiles rec">${tiles(d.rec.effort)}<div class="gap"></div>${tiles(d.rec.result)}</div>
   ${d.rec.funnels ? `<div class="wkbox"><h3>${d.rec.funnels.title} <span>· ${d.rec.funnels.range}</span></h3>
-    <div class="fw"><div class="fr">${d.rec.funnels.rows.map(([lab, cells]) => `<div class="fl">${lab}</div><div class="fn">${cells.map(([v, n, c]) => `<div class="${c || ""}"><div class="v">${v}</div><div class="n">${n}</div></div>`).join("")}</div>`).join("")}</div>
+    <div class="fw"><div class="fr">${d.rec.funnels.rows.map(([lab, cells]) => `<div class="fl">${lab}</div><div class="fn">${cells.map(([v, n, c, sub]) => `<div class="${c || ""}"><div class="v">${v}</div><div class="n">${n}</div>${sub ? `<div class="st">${sub}</div>` : ""}</div>`).join("")}</div>`).join("")}</div>
     <div class="fb"><div class="v">${d.rec.funnels.bonus}</div><div class="n">bonus: both rows<br>${d.rec.funnels.bonus_note}</div></div></div>
     <div style="font-size:9.5px;color:var(--muted);margin-top:-2px">Still ahead = rebooked calls not held yet (part of rebooked). Showed counts the week the call is held, so all shows × $50 = the bonus.</div></div>` : ""}` : `<div class="lbl">Call recovery<span>coming soon</span></div>
   <div class="tiles soon">${tiles([["No-shows", "–", ""], ["Cancels", "–", ""], ["Reschedules", "–", ""], ["Rebooked", "–", ""], ["Showed", "–", ""], ["Logging", "–", ""]].map(x => [...x, ""]))}</div>`}

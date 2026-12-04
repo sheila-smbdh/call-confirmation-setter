@@ -231,6 +231,11 @@ for lead, rs in by_lead.items():
         g = g_out(lead, start, p(rbm["date_created"]) if rbm else stop)
         first = p(g[0]["date_created"]) if g else None
         r["first_attempt"] = first.isoformat() if first else None
+        # Sheila, Dec 4: speed to lead. The clock starts when the lead lands in a recovery status, which is when it shows
+        # in his smart view and Slack (about 24 hours after the lost call), and stops at his first call. Split by whether
+        # it landed during his shift (weekdays 11am-8pm ET), where the aim is 15 minutes, or outside it.
+        if first and "backlog" not in r["type"]:
+            r["stl_minutes"], r["stl_in_shift"] = round((first - start).total_seconds() / 60), in_shift(start)
         # reschedule request speed (during shift only)
         if r["type"] == "Reschedule request" and in_shift(start) and start.astimezone(ET).date() >= SCORE_FROM:
             mins = round((first - start).total_seconds() / 60) if first else None
@@ -439,6 +444,11 @@ def week_funnels(wk):
               out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
               out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
               out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
+              # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
+              for k, shift in (("in", True), ("out", False)):
+                  ms = sorted(r["stl_minutes"] for r in rs if "stl_minutes" in r and r["stl_in_shift"] == shift)
+                  out[f"stl_{k}_n"] = len(ms)
+                  out[f"stl_{k}_median"] = (ms[len(ms) // 2] if len(ms) % 2 else round((ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2)) if ms else None
           return out
       weeks[w.isoformat()] = dict(week=w.isoformat(), new=fn(new), older=fn(older, False),
                                   bonus=sum(r["bonus"] for r in rows if inwk(r.get("show_date"))))
