@@ -85,7 +85,8 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
      step 5 describes.
 
 4. **#call-confirmation alerts since this morning's run**: read `C0CF5TGANMT` from 5:00am ET today to now and append
-   new alerts (a `ts` not already in the file) to `$DIR/slack_alerts.jsonl` in runbook step 4's format. (If the morning
+   new alerts (a `ts` not already in the file) to `$DIR/slack_alerts.jsonl` in runbook step 4's format, including the
+   morning run's own "RESCHEDULED CALL" alerts (type "RESCHEDULED CALL"). (If the morning
    run didn't finish, read from T-4 00:00 ET instead.)
 
 5. **Close: status history and calendar responses**: runbook step 6 (`bodies.py leads`, `lsc_1.json`, `acc_1.json`).
@@ -102,10 +103,10 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
    - `python3 -I precheck/preview.py $DIR $TODAY` -> `$DIR/message.txt` (one sentence: day, activity time, counts) and
      `$DIR/thread.txt` (the numbered list, the cancels coming up, the calls a closer moved, speed to lead and the note
      reminder; empty when there's nothing to list).
-     "Calls a closer moved" (Sheila, Dec 4, stopgap until the booking Zap sends these to his queue): upcoming calls a
-     closer moved to 2+ days out whose new invite isn't accepted (`nq_kind` "gino"). They reach neither
-     #call-confirmation nor his smart views, so the thread lists them with their Close links for him to confirm like a
-     new booking. Information only: they aren't scored and never go to Reviews while they come only from this list. It prints `OK {...}` with the counts and `"thread": true/false`.
+     "Calls a closer moved" (Sheila, Dec 4): the morning tracker run alerts these in #call-confirmation on their day
+     before (runbook step 7d). This lists the ones due today that still have no alert, because the closer moved them
+     after the morning run (e.g. on a Friday for Monday), with their Close links. Information only: they aren't scored
+     and never go to Reviews while they come only from this list. It prints `OK {...}` with the counts and `"thread": true/false`.
    - Read both once. Check that the items make sense against `calls_new.json` (no item for a call that was
      cancelled, no item dated another day except logging errors).
    - Read the last few messages in `C0CG28G7TQT` (`slack_read_channel`). If today's pre-check is already there, don't

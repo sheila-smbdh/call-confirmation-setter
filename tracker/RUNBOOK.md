@@ -24,6 +24,9 @@ May, without asking:
   `https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/<table>`, one inline curl per file (step 12). Never delete, never
   touch any other table, never send DDL.
 - Upload one staging .xlsx to Google Drive per run (title starts with `TEMP - tracker nightly`).
+- Each weekday morning, in #call-confirmation (`C0CF5TGANMT`): one "RESCHEDULED CALL" alert per call a closer moved
+  2+ days out that isn't in Gino's queue, on its day before (Sheila, Dec 4; step 7d), once Sheila adds this to her
+  standing approval; until then, skip step 7d and list the alerts it would have posted in the run summary.
 - Once a week, on the Tuesday-morning run (TODAY = Monday): post the weekly review reminder in #cc-gino (see step 13).
   Tuesday, not Monday (Sheila, Nov 18): Friday's scorecard posts Monday morning and its decisions come in Monday, so
   the week is only fully decided after the Tuesday-morning run.
@@ -108,7 +111,8 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
 
 4. **Slack** (a subagent keeps this out of your context):
    - #call-confirmation from T-4 00:00 ET to now -> `$DIR/slack_alerts.jsonl`, one line per alert:
-     `posted_at_et` ("YYYY-MM-DD HH:MM" ET), `ts`, `type` ("NEW CALL BOOKED" / "NO SHOW" / "RESCHEDULE REQUEST"),
+     `posted_at_et` ("YYYY-MM-DD HH:MM" ET), `ts`, `type` ("NEW CALL BOOKED" / "NO SHOW" / "RESCHEDULE REQUEST" /
+     "RESCHEDULED CALL", the last being this run's own step 7d alerts),
      `lead_name`, `lead_email`, `call_datetime_text`, `lead_id` (full id from the Close link).
    - Every alert earlier runs saved (Sheila, Dec 4: calls booked before T-4 were losing their alert and showing "Not
      in his queue"), one command, nothing else in it:
@@ -285,6 +289,25 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      `rec_calls.json`, `rec_sms.json`, `rec_meet.json`, `rec_tasks.json`; check, split and re-pull if TRUNCATED.
      `rec_info` is one query per lead id: if it is TRUNCATED, tell the run summary (it can't be split by date).
 
+7d. **Day-before alerts for calls a closer moved** (Sheila, Dec 4). A call the closer moved 2+ days out whose new invite
+   isn't accepted never reaches Gino's smart views or the Zapier alerts (the lead is left in Call in Progress). On the
+   morning of its day before, this run alerts him in
+   #call-confirmation so he confirms it on the right day.
+   - `python3 -I $P/moved_alerts.py $DIR $TODAY` -> `$DIR/moved_alerts.json` (after the last build.py run of step 7).
+     Calls due today (the run's real date, TODAY+1): the day before the call, or the Friday before for a Sunday or
+     Monday call (no day-before call or 5:45 cancel for those, so the alert only asks him to confirm). None on weekends.
+   - If it's empty, skip the rest of this step.
+   - Read #call-confirmation (`C0CF5TGANMT`) from 5:00am ET today to now. Skip any alert whose lead already has a
+     "RESCHEDULED CALL" message there (a retry of this run).
+   - Post each remaining alert as its own message in `C0CF5TGANMT`, with `mcp__Slack__slack_send_message`, the exact
+     `text` from the file. Nothing else: no tags, no thread replies.
+   - Add each posted alert to `$DIR/slack_alerts.jsonl` (`type` "RESCHEDULED CALL", its `ts` and `posted_at_et`, the
+     row's `lead_id`, `lead_name`, `lead_email`) so step 12 saves it, then run build.py once more so today's rows count
+     the call as in his queue.
+   - From then on the tracker counts the call as in his queue: the day-before call and the 5:45 cancel are scored as
+     usual; there's no welcome or follow-up call before the alert. The afternoon pre-check lists any that were moved
+     after this run (e.g. on a Friday for Monday), unscored.
+
 8. **Merge with the live tracker**
    - `mcp__Google_Drive__download_file_content` with fileId = tracker id, exportMimeType
      `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. The file is saved by the harness; copy it to
@@ -386,7 +409,7 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
     • Please each approve the week on the Management tab (cells D<row> and E<row>) once reviews are decided.
     Tracker: https://docs.google.com/spreadsheets/d/1R4l1Szm7cxfu70sBxGpWsJncsu0mlyFPiwatJg6Kdsk/edit
     ```
-    Use the numbers exactly as the tracker shows them. No other Slack posts.
+    Use the numbers exactly as the tracker shows them. No other Slack posts (besides step 7d's alerts).
 
 14. **Finish**: print a short run summary (rows rebuilt, new Reviews rows, any warnings). Leave the TEMP file in Drive
     (Sheila deletes it; nothing in Drive is deleted by this run). Do not commit anything.
