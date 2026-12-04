@@ -81,7 +81,7 @@ document.getElementById("app").innerHTML = `
   <div class="sub"><b style="color:var(--ink)">${d.range}</b> · ${d.asof}</div>
 
   <div class="box"><h3>Call confirmation <span>· calls scheduled that week</span></h3>
-    <div class="flow"><b>${c.scheduled}</b> S2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
+    <div class="flow"><b>${c.scheduled}</b> D2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
     <div class="top"><div><div class="v">${c.worked}</div><div class="n">leads he worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
       <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li>${c.not_reached_excused == null ? `<li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· on Reviews</span></li>` : `<li class="ok"><b>${c.not_reached_excused}</b> not reached, excused on Reviews <span>· e.g. closer in contact</span></li><li class="miss"><b>${c.not_reached_missed}</b> not reached, counts as a miss on Reviews</li>${c.not_reached_pending ? `<li class="wait"><b>${c.not_reached_pending}</b> not reached, waiting on a decision on Reviews</li>` : ""}`}</ul></div></div>
     <div class="fl">What happened to the ${c.worked} he worked</div>
