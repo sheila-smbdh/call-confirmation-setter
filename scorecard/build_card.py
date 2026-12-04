@@ -152,7 +152,7 @@ def cc_box(w):
     short = lambda x: x.strftime("%a %b ") + str(x.day)
     o, gone = w["outcomes"], w["scheduled"] - w["in_queue"]
     return {"title": "Last week's call confirmation", "range": f"{short(wk)} – {short(wk + timedelta(days=6))} (calls scheduled that week)",
-            "flow": f"<b>{w['scheduled']}</b> round-robin calls scheduled → <b>{w['in_queue']}</b> reached your queue"
+            "flow": f"<b>{w['scheduled']}</b> D2C round-robin calls scheduled → <b>{w['in_queue']}</b> reached your queue"
                     + (f" <span>· {gone} didn't (no Slack alert or smart view)</span>" if gone else ""),
             "worked": w["worked"], "notworked": w["not_worked"],
             "notworked_note": f"{w['accepted_at_booking']} accepted the invite at booking · {w['before_shift']} held, cancelled or "
