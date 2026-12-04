@@ -77,6 +77,7 @@ def what(cp, t):
     return re.sub(r"\s*\(.*\)$", "", t) + tail
 
 
+day_s = lambda x: x.strftime("%a %b ") + str(x.day)
 name = lambda s: " ".join(w.capitalize() if w.isupper() else w for w in s.split())
 byev = {r["event"]: r for r in rows}
 fixes, coming = [], []
@@ -94,12 +95,23 @@ for wk, d, cp, kind, lead, t, note, key in items(rows):
     fixes.append((ORDER.index(cp) if cp in ORDER else 9, name(lead), SEC.get(cp, cp), what(cp, t), fix(cp, t, phone)))
 fixes.sort()
 
+# Sheila, Dec 4 (stopgap until the booking Zap sends these to his queue): calls a closer moved 2+ days out whose new
+# invite isn't accepted. They reach neither #call-confirmation nor his smart views, so they're listed here for him to
+# confirm like a new booking. Information only: not scored while they come only from this list.
+moved = []
+for r in sorted(rows, key=lambda r: (r["call_date"], r.get("call_et") or "")):
+    if (r.get("nq_kind") == "gino" and r.get("calendly_status") == "Active" and r.get("invite_now") != "Accepted"
+            and r["call_date"] > TODAY.isoformat()):
+        cd = date.fromisoformat(r["call_date"])
+        link = f" https://app.close.com/lead/{r['lead_id']}/" if r.get("lead_id") else ""
+        moved.append(f"{name(r['lead_name'])} (call {day_s(cd)} {r['call_et'].replace(' ', '').lower()} ET, "
+                     f"{r['closer']}){link}")
+
 # Speed to lead today (KPI 2): during-shift bookings due today, first dialed within 15 min. Can't be fixed now.
 ds = [r for r in rows if r.get("w_required") == "Yes" and r.get("booking_type") == "During shift" and r.get("w_due")
       and datetime.fromisoformat(r["w_due"]).astimezone(ET).date() == TODAY and r.get("w")]
 in15 = sum(1 for r in ds if r["w"].get("on_time"))
 
-day_s = lambda x: x.strftime("%a %b ") + str(x.day)
 hm = lambda x: x.strftime("%-I:%M%p").lower()
 # Two posts (Sheila, Nov 23): a one-sentence main message in #cc-gino that tags Gino, and the list itself as a thread
 # reply under it, so the channel shows one line a day and only Gino opens the details.
@@ -111,7 +123,10 @@ else:
     msg += f"nothing would show as a miss on {card}'s scorecard so far"
 if coming:
     msg += f", and {len(coming)} {'cancel' if len(coming) == 1 else 'cancels'} due at 5:45pm MT"
-msg += ". Details in the thread." if (fixes or coming) else ". Keep it up."
+if moved:
+    msg += (f"{',' if (fixes or coming) else '. Also'} {len(moved)} {'call' if len(moved) == 1 else 'calls'} a closer "
+            f"moved that {'isn' if len(moved) == 1 else 'aren'}'t in your smart view yet")
+msg += ". Details in the thread." if (fixes or coming or moved) else ". Keep it up."
 
 thread = ""
 if fixes:
@@ -120,6 +135,10 @@ if fixes:
 if coming:
     thread += ("\n" if thread else "") + ("*5:45pm MT cancels coming up* (cancel unless they accept or confirm by phone "
                                           "before then):\n" + "\n".join(f"• {c}" for c in coming))
+if moved:
+    thread += ("\n" if thread else "") + ("*Calls a closer moved 2+ days out, new invite not accepted* (not in your smart "
+                                          "view or Slack yet; please confirm them like a new booking. Not scored):\n"
+                                          + "\n".join(f"• {m}" for m in moved))
 if thread:
     if ds:
         thread += f"\nSpeed to lead today: {in15} of {len(ds)} new bookings dialed within 15 min (already final)."
@@ -129,4 +148,4 @@ if thread:
 open(f"{D}/message.txt", "w").write(msg)
 open(f"{D}/thread.txt", "w").write(thread)              # empty: post no thread reply
 print("OK", json.dumps({"day": TODAY.isoformat(), "asof_mt": asof.strftime("%H:%M"), "to_fix": len(fixes),
-                        "cancels_coming": len(coming), "speed": f"{in15}/{len(ds)}", "thread": bool(thread)}))
+                        "cancels_coming": len(coming), "closer_moved": len(moved), "speed": f"{in15}/{len(ds)}", "thread": bool(thread)}))

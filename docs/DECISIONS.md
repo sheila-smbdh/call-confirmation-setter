@@ -2,7 +2,36 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-03 (rev 13). **The newest section is first and overrides anything older below it** (00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-04 (rev 15). **The newest section is first and overrides anything older below it** (0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 0000000000000. Update Dec 4, 2026 (rev 15): closer reschedules 2+ days out
+
+From Sheila (Dec 4), after looking at the 10 Nov 22–28 calls that didn't reach his queue. A call the closer moves while already talking with the prospect is the closer's to confirm, **unless the closer moved it 2+ days out and the prospect hasn't accepted the new invite**: those still need Gino, and should reach his queue like a new booking.
+
+- **The rule (option A).** A call that didn't reach his queue is:
+  - **the closer's** when the closer moved it to the same or next day, the prospect accepted the new invite before the day before, or it was cancelled before the day before;
+  - **should reach Gino** when the closer moved it 2+ days out (booked before the day before) and the new invite wasn't accepted by then. Chatting with the closer doesn't change that;
+  - **a gap upstream** when it was a new booking (not a reschedule) with no Slack alert and no Needs Confirmation.
+- **Nov 22–28:** 6 the closer's (Jay Dhanani, Yehuda, Ethan ×2, Sief, Rupa), 4 should have reached Gino (Jennifer Johnson, Grant Webster, Jason Spencer, DeShawn White), 0 gaps. Nov 15–21: 3 and 2. Nov 29–Dec 5 so far: 3 and 1.
+- **Weekly and monthly card:** under "N didn't reach his queue", the card now splits them: the closer's (green), should reach Gino: workflow fix pending (amber), and upstream gaps (red). Once the Zap sends these reschedules to his queue they'll count as reached and the amber line goes to 0.
+- **Stopgap until the Zap is fixed:** the afternoon pre-check thread in #cc-gino lists upcoming "should reach Gino" calls with their Close links, for him to confirm like a new booking. No new Slack posts. **Not scored**: while these calls come only from the pre-check list, they never count as misses.
+- **The fix (open with Sheila and Jay):** when a closer reschedules a call to 2+ days out, the Zap should set Needs Confirmation - Reschedule and post the #call-confirmation alert, as it does for a new booking.
+- Past rows get the split from `row_fixes.json` (`nq_kind`), so earlier weeks' cards show it too.
+
+---
+
+## 000000000000. Update Dec 4, 2026 (rev 14): which calls reached his queue (tracker fixes)
+
+From Sheila (Dec 4), after Jay reviewed the 20 calls the weekly card for Nov 22–28 showed as "didn't reach his queue". 9 of them did reach Gino (and a 10th, Grant Webster's Monday 9am call, was in his smart view but happened before his shift). The tracker had them wrong. The card for that week now reads **138 scheduled → 128 reached his queue, 10 didn't**. The 10 that didn't were all moved by the closer while talking or texting with the prospect, so Gino didn't need to work them.
+
+- **The Slack alert decides, however old the booking.** Each nightly run reads only the last 4 days of #call-confirmation, but it rebuilds calls booked up to two weeks earlier, so older bookings lost their alert and flipped to "Not in his queue" (Daniel Day, Tim Canaley, Jack Hatem, Edmond Roohinian). The run now adds every alert earlier runs saved in Supabase, and once a run has found a booking in his queue, a later run never takes it out.
+- **Duplicate leads.** The booking Zap sometimes puts the booking on a new duplicate lead. The tracker now uses the lead named in the booking's own alert (Daniel Day, not his wife's lead), and counts the alert and the move to Needs Confirmation on any duplicate of the lead, including one merged away since (Close drops a merged lead's history; the copy saved in Supabase keeps it).
+- **A call Gino moved himself on the phone counts.** If he was on a connected call with the prospect in the 30 minutes before the reschedule (Amrish Patel, Nov 20), the new call is in his queue and that call is its welcome call, even if he had already confirmed the old time.
+- **Past rows are corrected once** (`tracker/pipeline/row_fixes.json`, made by `backfill.py` from the Supabase history; 25 rows from Nov 10 to Dec 2). A welcome call that becomes a miss is scored only from the KPI weeks (from Nov 23): Edmond Roohinian (already "Counts as a miss" by Jay) and Sanjay Pagidimarri (Nov 30, his day off, so excused). Three ramp-week rows that would now be misses (Bert Tong, Aj Hennessy, Daniel Duran) are not scored after the fact.
+- **Still true:** calls the closer moves at or after the original call time, or after Gino confirmed, don't go back to his views, and he stays out when the closer is already in contact (rev 13).
+- **Workflow gap found (not a tracker fix):** when a duplicate lead the Zap created is merged into the older lead, the older lead's status wins, so Needs Confirmation is lost and the call drops out of his follow-up and day-before views (Jack Hatem, Nov 25: merged at 2:40pm, never called again; the prospect told Harry "No one called"). Open with Sheila and Jay: re-set Needs Confirmation after a merge, and fix the Zap to find the existing lead before creating one.
 
 ---
 

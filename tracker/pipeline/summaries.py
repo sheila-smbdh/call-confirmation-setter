@@ -62,7 +62,12 @@ def cc_summary(rs, dec):
     nr = dict.fromkeys(("excused", "missed", "pending"), 0)
     for r in late_rs:
         nr[cc_review(r, dec)] += 1
-    return {"scheduled": len(rs), "in_queue": len(inq), "worked": len(worked), "not_worked": len(rest),
+    # Sheila, Dec 4: why the calls that didn't reach his queue didn't (build.py nq_kind): the closer moved it and owns it,
+    # the closer moved it 2+ days out and it should have reached Gino, or a new booking with no alert or status.
+    nq = [r for r in rs if r.get("queue") == "Not in his queue"]
+    nqk = lambda k: sum((r.get("nq_kind") or "gap") == k for r in nq)
+    return {"not_in_queue_closer": nqk("closer"), "not_in_queue_gino": nqk("gino"), "not_in_queue_gap": nqk("gap"),
+            "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked), "not_worked": len(rest),
             "accepted_at_booking": acc, "before_shift": len(rest) - acc - len(late_rs), "not_reached": len(late_rs),
             "not_reached_excused": nr["excused"], "not_reached_missed": nr["missed"], "not_reached_pending": nr["pending"],
             "outcomes": out}

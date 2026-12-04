@@ -64,6 +64,11 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
      -> `$DIR/prev_text.json` (select `record_id,payload`), and `source=eq.closer_contact` -> `$DIR/prev_closer.json`
      (select `payload`; prospects already talking with their closer, Dec 3).
    - Reviews keys already on the tracker: `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_reviews?select=review_key&limit=5000" -o $DIR/review_keys_prev.json`
+   - Every saved #call-confirmation alert and 30 days of saved lead status changes (Dec 4: so a booking made more than 4
+     days ago still shows as in his queue, and the "closer moved" list below only holds calls that really aren't), as the
+     runbook's steps 4 and 6 save them:
+     `for k in 0 1000 2000 3000; do curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.slack_call_confirmation&select=payload&order=record_id&limit=1000&offset=$k" -o $DIR/slack_alerts_prev_$k.json; done`
+     `for k in 0 1000 2000 3000; do curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.close_status_change&occurred_at=gte.<T-30>T05:00:00Z&select=payload&order=record_id&limit=1000&offset=$k" -o $DIR/prev_lsc_$k.json; done`
    - Turn them into the pipeline's files (its own command): `python3 -I precheck/seed.py $DIR`. It writes
      `cal_invitees.jsonl`, `slack_alerts.jsonl`, `overrides.json`, `lead_fix.json`, `text_confirms.json`,
      `closer_contact.json` and an empty
@@ -95,8 +100,12 @@ Sunday, stop. `DIR=precheck/data/$TODAY`, `P=tracker/pipeline`. `T-4` = TODAY mi
 
 7. **Write and post**
    - `python3 -I precheck/preview.py $DIR $TODAY` -> `$DIR/message.txt` (one sentence: day, activity time, counts) and
-     `$DIR/thread.txt` (the numbered list, the cancels coming up, speed to lead and the note reminder; empty when
-     there's nothing to list). It prints `OK {...}` with the counts and `"thread": true/false`.
+     `$DIR/thread.txt` (the numbered list, the cancels coming up, the calls a closer moved, speed to lead and the note
+     reminder; empty when there's nothing to list).
+     "Calls a closer moved" (Sheila, Dec 4, stopgap until the booking Zap sends these to his queue): upcoming calls a
+     closer moved to 2+ days out whose new invite isn't accepted (`nq_kind` "gino"). They reach neither
+     #call-confirmation nor his smart views, so the thread lists them with their Close links for him to confirm like a
+     new booking. Information only: they aren't scored and never go to Reviews while they come only from this list. It prints `OK {...}` with the counts and `"thread": true/false`.
    - Read both once. Check that the items make sense against `calls_new.json` (no item for a call that was
      cancelled, no item dated another day except logging errors).
    - Read the last few messages in `C0CG28G7TQT` (`slack_read_channel`). If today's pre-check is already there, don't

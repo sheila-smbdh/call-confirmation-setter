@@ -10,7 +10,7 @@ Usage: python3 -I merge.py DATA_DIR TRACKER_XLSX
   Nov 24: also reads the hidden "Row data" column on the Recovery tab (if there is one) into DATA_DIR/rec_prev.json, so
   recovery.py keeps results it can no longer re-read (a show result, a Call Recovery field check older than 4 days).
 """
-import json, sys
+import json, os, sys
 from openpyxl import load_workbook
 
 D, X = sys.argv[1], sys.argv[2]
@@ -44,10 +44,29 @@ for r in new:
             for k in ("w", "w_required", "w_reason", "w_due", "w_speed_min", "w_daybefore_text"):
                 if k in o:
                     r[k] = o[k]
+    # Sheila, Dec 4: whether a booking reached his queue is settled when it's booked. If an earlier run found its Slack
+    # alert or smart-view status and this run can't (the data aged out, or a duplicate lead was merged away), keep it.
+    if o and r.get("queue") == "Not in his queue" and o.get("queue") and o["queue"] != "Not in his queue":
+        r["queue"] = o["queue"]
+        if r.get("w_required") == "Not in his queue" and o.get("w_required") and o["w_required"] != "Not in his queue":
+            for k in ("w", "w_required", "w_reason", "w_due", "w_speed_min", "w_daybefore_text"):
+                if k in o:
+                    r[k] = o[k]
     # Keep a logging judgment made earlier from the call transcript (e.g. "Valid (verbal + tech issue): ...")
     if o and r.get("check", "").startswith(GENERIC) and o.get("check") and not o["check"].startswith(GENERIC):
         r["check"] = o["check"]
     merged[r["event"]] = r
+# Dec 4: corrected rows for past calls no run rebuilds any more (row_fixes.json, made by backfill.py from the Supabase
+# history). Each fix applies only while the row still shows what it replaces (same queue and welcome result), so it
+# runs once in effect, and a later run's own result always wins.
+FIXES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "row_fixes.json")))
+fixed = 0
+for ev_id, fx in FIXES.items():
+    r = merged.get(ev_id)
+    if r and all(r.get(k) == v for k, v in fx["was"].items()):
+        r.update(fx["set"])
+        fixed += 1
+print(fixed, "past rows corrected from row_fixes.json")
 json.dump(list(merged.values()), open(f"{D}/calls_all.json", "w"), default=str)
 print(f"{len(old)} rows from the tracker, {len(new)} rebuilt this run, {len(merged)} total")
 
