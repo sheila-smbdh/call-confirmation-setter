@@ -187,6 +187,11 @@ booked_alerts = [a for a in alerts if a["type"] == "NEW CALL BOOKED"]
 for a in booked_alerts:
     a["t"] = datetime.strptime(a["posted_at_et"], "%Y-%m-%d %H:%M").replace(tzinfo=ET)
 alert_leads = {a["lead_id"] for a in booked_alerts}
+# Sheila, Dec 4: the nightly run's own "RESCHEDULED CALL" alert (runbook step 7d), posted on the morning of the day before
+# a call the closer moved 2+ days out. From then on the call is in his queue for the day-before call and the 5:45 cancel.
+moved_alerts = [a for a in alerts if a["type"] == "RESCHEDULED CALL" and a.get("lead_id")]
+for a in moved_alerts:
+    a["t"] = datetime.strptime(a["posted_at_et"], "%Y-%m-%d %H:%M").replace(tzinfo=ET)
 lsc = {}
 for f in sorted(glob.glob(f"{D}/lsc_*.json")):
     for x in json.load(open(f))["data"]:
@@ -363,6 +368,8 @@ def queue_check(lead, t):
         if cl and accepted_by(lead, cl[0][0] + timedelta(minutes=15), cl[0][0] - timedelta(days=14)) is True:
             return False, "Not in his queue: he correctly logged it accepted, the prospect declined later"
         return True, "Out of his view because he logged it accepted when it wasn't"
+    if any(a["lead_id"] == lead and t - timedelta(days=2) <= a["t"] <= t for a in moved_alerts):
+        return True, "Day-before alert in #call-confirmation (call the closer moved)"
     return False, f"Not in his queue (lead status: {st or 'unknown'})"
 
 # ---------------- rows ----------------
@@ -443,6 +450,12 @@ for ev in scope:
             for c in allcalls):
         row["queue"] = "Rescheduled by Gino on the phone with the prospect"
         resched_nc = True
+    # Sheila, Dec 4: a call the closer moved got the nightly run's day-before alert (runbook step 7d): in his queue from
+    # then on (day-before call and 5:45 cancel); no welcome or follow-up calls before it.
+    mv = [a for a in moved_alerts if a["lead_id"] in aliases and booked <= a["t"] < s]
+    if row["queue"] == "Not in his queue" and mv:
+        row["queue"] = "Slack (day-before alert, call the closer moved)"
+        row["moved_alert_at"] = fmt(min(a["t"] for a in mv))
     # Sheila, Dec 4: why a call didn't reach his queue, for the management card. A call the closer moved (a Calendly
     # reschedule) stays with the closer when the new time is the same or next day, or the prospect accepted the new
     # invite before the day before, or it was cancelled by then. Moved 2+ days out and not accepted = it should reach
@@ -510,6 +523,8 @@ for ev in scope:
             row["w_required"], row["w_reason"] = "No", "In contact with the closer: " + cc_label(closer_contact(lead, ev.get("uid"), booked, hi))
         elif row["queue"] == "Not in his queue":
             row["w_required"], row["w_reason"] = "Not in his queue", "No Slack alert and never reached a confirmation smart view"
+        elif row.get("moved_alert_at"):
+            row["w_required"], row["w_reason"] = "No", "Closer moved it; reached his queue on the day before (day-before alert)"
         else:
             row["w_required"] = "Yes"
             row["w_reason"] = "During shift: booking + 15 min" if row["booking_type"] == "During shift" else "Overnight: next shift start + 30 min"

@@ -95,13 +95,22 @@ for wk, d, cp, kind, lead, t, note, key in items(rows):
     fixes.append((ORDER.index(cp) if cp in ORDER else 9, name(lead), SEC.get(cp, cp), what(cp, t), fix(cp, t, phone)))
 fixes.sort()
 
-# Sheila, Dec 4 (stopgap until the booking Zap sends these to his queue): calls a closer moved 2+ days out whose new
-# invite isn't accepted. They reach neither #call-confirmation nor his smart views, so they're listed here for him to
-# confirm like a new booking. Information only: not scored while they come only from this list.
+# Sheila, Dec 4: calls a closer moved 2+ days out whose new invite isn't accepted reach neither his smart views nor the
+# Zapier alerts. The morning tracker run posts a "RESCHEDULED CALL" alert in #call-confirmation on the day before (the
+# Friday before for a weekend or Monday call; tracker/pipeline/moved_alerts.py). This lists the ones due today that
+# still have no alert (moved after the morning run, e.g. on a Friday for Monday). Information only: not scored.
+def alert_day(cd):
+    d = cd - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
 moved = []
 for r in sorted(rows, key=lambda r: (r["call_date"], r.get("call_et") or "")):
-    if (r.get("nq_kind") == "gino" and r.get("calendly_status") == "Active" and r.get("invite_now") != "Accepted"
-            and r["call_date"] > TODAY.isoformat()):
+    if (r.get("nq_kind") == "gino" and r.get("queue") == "Not in his queue" and r.get("calendly_status") == "Active"
+            and r.get("invite_now") != "Accepted" and r["call_date"] > TODAY.isoformat()
+            and alert_day(date.fromisoformat(r["call_date"])) <= TODAY):
         cd = date.fromisoformat(r["call_date"])
         link = f" https://app.close.com/lead/{r['lead_id']}/" if r.get("lead_id") else ""
         moved.append(f"{name(r['lead_name'])} (call {day_s(cd)} {r['call_et'].replace(' ', '').lower()} ET, "
@@ -136,8 +145,8 @@ if coming:
     thread += ("\n" if thread else "") + ("*5:45pm MT cancels coming up* (cancel unless they accept or confirm by phone "
                                           "before then):\n" + "\n".join(f"• {c}" for c in coming))
 if moved:
-    thread += ("\n" if thread else "") + ("*Calls a closer moved 2+ days out, new invite not accepted* (not in your smart "
-                                          "view or Slack yet; please confirm them like a new booking. Not scored):\n"
+    thread += ("\n" if thread else "") + ("*Calls a closer moved, new invite not accepted* (not in your smart view or "
+                                          "#call-confirmation; please call them today to confirm. Not scored):\n"
                                           + "\n".join(f"• {m}" for m in moved))
 if thread:
     if ds:

@@ -2,7 +2,20 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-04 (rev 15). **The newest section is first and overrides anything older below it** (0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-04 (rev 16). **The newest section is first and overrides anything older below it** (00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 00000000000000. Update Dec 4, 2026 (rev 16): a day-before alert for calls the closer moved
+
+From Sheila (Dec 4): instead of changing the smart views or the Zaps, the morning tracker run alerts Gino in #call-confirmation when a call the closer moved needs him, on the day before the new call time.
+
+- **Which calls:** the "should reach Gino" calls of rev 15: the closer moved it 2+ days out, the new invite isn't accepted, and it isn't in his queue. In every Nov 22–28 case the closer moved the call at or after its start, when the lead was already in Call in Progress, so it never went back to Needs Confirmation.
+- **When:** one alert per call, on the morning of the day before (the run starts at 5:41am ET). For a Sunday or Monday call, on the Friday before: those have no day-before call or 5:45 cancel in the SOP, so the alert only asks him to confirm. No alerts on weekends.
+- **What it says:** "RESCHEDULED CALL - PLEASE CONFIRM TODAY", with the lead's name, email, call time (ET), closer and Close link.
+- **Scoring:** from the alert on, the call is in his queue. The day-before call and the 5:45 cancel are scored as usual, there's no welcome or follow-up call before the alert, and the management card counts it as reached his queue.
+- **Moved after the morning run** (e.g. on Friday for Monday): the afternoon pre-check thread lists it, unscored.
+- Needs Sheila's standing approval for the nightly run to post in #call-confirmation; until then the run lists the alerts in its summary instead.
 
 ---
 
