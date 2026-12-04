@@ -28,7 +28,7 @@ rec_tasks* (Close searches, see bodies.py), rec_cal.jsonl (Calendly lookups), eo
 """
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from summaries import rec_funnels   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
+from summaries import rec_funnels, stl   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -236,8 +236,8 @@ for lead, rs in by_lead.items():
         # Sheila, Dec 4: speed to lead. The clock starts when the lead lands in a recovery status, which is when it shows
         # in his smart view and Slack (about 24 hours after the lost call), and stops at his first call. Split by whether
         # it landed during his shift (weekdays 11am-8pm ET), where the aim is 15 minutes, or outside it.
-        if first and "backlog" not in r["type"]:
-            r["stl_minutes"], r["stl_in_shift"] = round((first - start).total_seconds() / 60), in_shift(start)
+        if stl(r):
+            r["stl_minutes"], r["stl_in_shift"] = stl(r)
         # reschedule request speed (during shift only)
         if r["type"] == "Reschedule request" and in_shift(start) and start.astimezone(ET).date() >= SCORE_FROM:
             mins = round((first - start).total_seconds() / 60) if first else None

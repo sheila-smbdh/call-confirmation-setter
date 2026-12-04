@@ -77,6 +77,23 @@ def _p(s):
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+def in_shift(t):
+    """His shift: weekdays 11am-8pm ET (9am-6pm MT)."""
+    d = t.astimezone(ET)
+    return d.weekday() < 5 and 11 <= d.hour < 20
+
+
+def stl(r):
+    """Sheila, Dec 4: speed to lead for a lost call he worked, as (minutes, landed in shift), else None. The clock starts
+    when the lead lands in a recovery status, which is when it shows in his smart view and Slack (about 24 hours after the
+    lost call), and stops at his first call. Backlog leads never landed in his queue, so they have none. Worked out from
+    the row's start and first_attempt, so rows saved before Dec 4 get it too."""
+    if not r.get("first_attempt") or "backlog" in r["type"]:
+        return None
+    s = _p(r["start"])
+    return round((_p(r["first_attempt"]) - s).total_seconds() / 60), in_shift(s)
+
+
 def rec_funnels(rows, lo, hi):
     """rows: recovery rows (recovery.py, or recovery_row payloads from Supabase). lo, hi: first and last day (dates)."""
     def inwk(s_):
@@ -103,7 +120,7 @@ def rec_funnels(rows, lo, hi):
             out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
             # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
             for k, shift in (("in", True), ("out", False)):
-                ms = sorted(r["stl_minutes"] for r in rs if "stl_minutes" in r and r["stl_in_shift"] == shift)
+                ms = sorted(x[0] for x in map(stl, rs) if x and x[1] == shift)
                 out[f"stl_{k}_n"] = len(ms)
                 out[f"stl_{k}_median"] = (ms[len(ms) // 2] if len(ms) % 2 else round((ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2)) if ms else None
         return out
