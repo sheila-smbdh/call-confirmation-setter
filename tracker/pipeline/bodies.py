@@ -120,6 +120,17 @@ def main():
             x = json.loads(l)
             if x.get("lead_id"):
                 leads.add(x["lead_id"])
+        # Dec 4: older alerts saved in Supabase (slack_alerts_prev_*.json) for the prospects in scope, so their leads'
+        # status history is pulled too (the booking may be older than this run's 4 days of Slack).
+        emails = set()
+        for l in open(f"{D}/cal_invitees.jsonl") if os.path.exists(f"{D}/cal_invitees.jsonl") else []:
+            emails.add((json.loads(l).get("email") or "").lower())
+        prev = [r for f in sorted(os.listdir(D)) if f.startswith("slack_alerts_prev") and f.endswith(".json")
+                for r in json.load(open(f"{D}/{f}"))]
+        for r in prev:
+            x = r.get("payload") or {}
+            if x.get("lead_id") and (x.get("lead_email") or "").lower() in emails - {""}:
+                leads.add(x["lead_id"])
         lo = utc(today - timedelta(days=30))
         json.dump(leads_q("activity.lead_status_change", lo, NOW, leads, fields=["id", "lead_id", "user_id", "date_created", "old_status_label", "new_status_label"]),
                   open(f"{D}/body_lsc.json", "w"))

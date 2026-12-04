@@ -110,6 +110,10 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - #call-confirmation from T-4 00:00 ET to now -> `$DIR/slack_alerts.jsonl`, one line per alert:
      `posted_at_et` ("YYYY-MM-DD HH:MM" ET), `ts`, `type` ("NEW CALL BOOKED" / "NO SHOW" / "RESCHEDULE REQUEST"),
      `lead_name`, `lead_email`, `call_datetime_text`, `lead_id` (full id from the Close link).
+   - Every alert earlier runs saved (Sheila, Dec 4: calls booked before T-4 were losing their alert and showing "Not
+     in his queue"), one command, nothing else in it:
+     `for k in 0 1000 2000 3000; do curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.slack_call_confirmation&select=payload&order=record_id&limit=1000&offset=$k" -o $DIR/slack_alerts_prev_$k.json; done`
+     If the last file isn't `[]`, add more offsets. build.py and bodies.py read these files themselves.
    - #closer-eod EOD reports dated T-3 to TODAY (read thread replies for corrections) -> `$DIR/eod_recent.json`:
      `{"YYYY-MM-DD|lead_FULLID": ["Showed" | "No-show" | "Cancelled" | "Rescheduled" | "Needs confirmation" | "Follow-up", "Closer name"]}`.
      Never guess attendance; unresolved = "Needs confirmation".
@@ -201,6 +205,10 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - `python3 -I $P/bodies.py leads $DIR $TODAY` -> `body_lsc.json`, `body_acc.json`.
    - Pull each with the search curl -> `lsc_1.json`, `acc_1.json` (file names must start with `lsc_` / `acc_`);
      check, split and re-pull if TRUNCATED.
+   - Status changes earlier runs saved, from T-30 on (Sheila, Dec 4: when a duplicate lead is merged into an older one,
+     Close drops the duplicate's move to Needs Confirmation; the saved copy keeps it), one command:
+     `for k in 0 1000 2000 3000; do curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.close_status_change&occurred_at=gte.<T-30>T05:00:00Z&select=payload&order=record_id&limit=1000&offset=$k" -o $DIR/prev_lsc_$k.json; done`
+     (Named `prev_lsc_`, not `lsc_`, so the scripts that read `lsc_*.json` never mix them in.)
 
 7. **Build**: `python3 -I $P/build.py $DIR $TODAY` -> `calls_new.json`.
    - For any row whose `check` is "Logging error: invite not accepted when he logged it (check the call transcript)",
@@ -405,3 +413,9 @@ The tracker applies [`docs/SOP.md`](../docs/SOP.md) and [`docs/DECISIONS.md`](..
   saved run files.
 - Show results come from #closer-eod first, then Zoom attendance. The EOD Tracker sheet, Sales Tracker and 2M tracker
   aren't checked yet.
+- "In his queue" (Sheila, Dec 4) is settled when the call is booked: build.py adds every #call-confirmation alert and
+  status change earlier runs saved in Supabase (steps 4 and 6), uses the lead the booking's own alert names when there
+  are duplicate leads, and merge.py keeps an earlier run's "in his queue" if a later run can't see it any more. If a rule
+  change or a bug fix changes how the queue is worked out, past rows no run rebuilds any more are corrected with
+  `backfill.py` (its docstring has the steps) into `row_fixes.json`, which merge.py applies once. List any lead that
+  still looks wrong in the run summary for Sheila; never edit the tracker's rows by hand.

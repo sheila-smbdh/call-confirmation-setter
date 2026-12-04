@@ -1,0 +1,387 @@
+{
+ "fdaa5bcc-b006-4eac-ba94-b840f402b318": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "No"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)"
+  }
+ },
+ "0e63e828-d7af-4757-ae31-9bbe683d607f": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "w": {
+    "dials": 2,
+    "first_dial": "2026-11-11 23:21:39.882000+00:00",
+    "touched": true,
+    "connected": false,
+    "double_dial": "Yes",
+    "voicemail": true,
+    "text": true,
+    "finished": true,
+    "dropoff": "",
+    "on_time": true
+   },
+   "w_required": "Yes",
+   "w_reason": "During shift: booking + 15 min",
+   "w_due": "2026-11-11 23:33:06.658890+00:00",
+   "w_speed_min": 4,
+   "w_daybefore_text": false,
+   "lead_id": "lead_OmWI3uE4hXtZ7cdjgtMDWbhTMiOaZAkfOfsSKXUIRVc"
+  }
+ },
+ "dd82de3e-5407-41f1-bfff-9d894429e42b": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_LNoCYMbjMBNT5Al1TpYHPGj6aqGdWLLO3zXlPSwZwfR"
+  }
+ },
+ "e25a8d14-97fd-45d3-b57d-e89a59b88e27": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "No"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_8Bz2vfbkvJVFvUbZMv5VAniJa067CEpyI5k8z0Szxuz"
+  }
+ },
+ "643cd35e-6301-482d-a9b7-3c742aa15bd1": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Accepted at booking"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_JihY7wteEYjwz8xvlpP5g61N7FbuPagmnsjvGvz5TkP"
+  }
+ },
+ "56d45a71-02d4-429b-b0cb-dba7ca8b136d": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Accepted at booking"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)"
+  }
+ },
+ "96c6b008-a6fb-4082-90b4-1b1ec5c370fc": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)",
+   "lead_id": "lead_bsfNyEDeKquw7n4zX37CQL4IMWgsa2mxcsoAPsXqNkz",
+   "w": null,
+   "w_required": "No",
+   "w_reason": "Reached his queue (tracker fix, Dec 4); ramp week, not scored after the fact"
+  }
+ },
+ "73c6e410-0f4c-4388-ac5c-811da9a4044c": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "w": {
+    "dials": 2,
+    "first_dial": "2026-11-18 00:03:57.190000+00:00",
+    "touched": true,
+    "connected": false,
+    "double_dial": "Yes",
+    "voicemail": true,
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": true,
+    "dropoff": "",
+    "on_time": true
+   },
+   "w_required": "Yes",
+   "w_reason": "During shift: booking + 15 min",
+   "w_due": "2026-11-18 00:13:33.216201+00:00",
+   "w_speed_min": 5,
+   "w_daybefore_text": false,
+   "lead_id": "lead_8CEjpSXgI4TGN6X3P9w617El1WrChpksBrt2f5IziCi"
+  }
+ },
+ "22295ec6-d8e5-4006-a807-cf5e14fad675": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Slack only",
+   "w": null,
+   "w_required": "No",
+   "w_reason": "Reached his queue (tracker fix, Dec 4); ramp week, not scored after the fact"
+  }
+ },
+ "ccd9345c-2614-4f24-a838-20c5b916ba9a": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)",
+   "w": null,
+   "w_required": "No",
+   "w_reason": "Reached his queue (tracker fix, Dec 4); ramp week, not scored after the fact"
+  }
+ },
+ "5016e1a4-4bf3-49f2-8a1a-47c475830746": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack + smart view"
+  }
+ },
+ "3d2f621a-05c3-465b-8bee-dbc11aaa4b82": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Rescheduled by Gino on the phone with the prospect",
+   "w": {
+    "dials": 2,
+    "first_dial": "2026-11-20 16:21:26.542000+00:00",
+    "touched": true,
+    "connected": true,
+    "double_dial": "Yes",
+    "voicemail": false,
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": true,
+    "dropoff": "",
+    "on_time": true
+   },
+   "w_required": "Yes",
+   "w_reason": "During shift: booking + 15 min",
+   "w_due": "2026-11-20 17:05:50.946858+00:00",
+   "w_speed_min": 0,
+   "w_daybefore_text": false
+  }
+ },
+ "0edf23ed-9138-4bf3-a866-543fe4da5a1c": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)",
+   "w": {
+    "dials": 3,
+    "first_dial": "2026-11-20 17:59:07.911000+00:00",
+    "touched": true,
+    "connected": true,
+    "double_dial": "Yes",
+    "voicemail": "Hung up before voicemail",
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": true,
+    "dropoff": "",
+    "on_time": true
+   },
+   "w_required": "Yes",
+   "w_reason": "During shift: booking + 15 min",
+   "w_due": "2026-11-20 18:19:02.068764+00:00",
+   "w_speed_min": 0,
+   "w_daybefore_text": false
+  }
+ },
+ "1814ed21-e7f9-4e9f-8810-019d25b99a3f": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "alert_lead": "lead_rKU4QPyhTo69uwlcWb78IR7FRJ5v73QFCMFPFgIzIbc",
+   "w": {
+    "dials": 0,
+    "first_dial": null,
+    "touched": false,
+    "connected": false,
+    "double_dial": "",
+    "voicemail": false,
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": false,
+    "dropoff": "Not touched",
+    "on_time": false
+   },
+   "w_required": "Yes",
+   "w_reason": "Overnight: next shift start + 30 min",
+   "w_due": "2026-11-23 11:30:00-05:00",
+   "w_speed_min": null,
+   "w_daybefore_text": false
+  }
+ },
+ "98aefccf-697b-414a-8c48-c77f0f4915b4": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "No"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_JNqgRSKQvLqAtgL7RQoGNsJsvAPC0u9KrK1el0Fobgp"
+  }
+ },
+ "ade5399e-423b-4800-bedc-5f2b267af80c": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Accepted at booking"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)"
+  }
+ },
+ "56f49d9b-3ac3-434b-9036-5e30a470c6e8": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_K8rU6qaxi6ONtooTlxpTzmeYokUZ3LFfOrze5iL0jYo"
+  }
+ },
+ "5ee59361-8dce-4b7c-9175-b275d5175b4a": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_2efHqGMDq4iw2BwIrl56jwAYVOQrDXcHmP8rs4rxekR"
+  }
+ },
+ "64ef900d-35b0-4d95-ab23-56cdef4e04d9": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)",
+   "w": {
+    "dials": 2,
+    "first_dial": "2026-11-23 16:50:33.483000+00:00",
+    "touched": true,
+    "connected": false,
+    "double_dial": "Yes",
+    "voicemail": true,
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": true,
+    "dropoff": "",
+    "on_time": false
+   },
+   "w_required": "Yes",
+   "w_reason": "Overnight: next shift start + 30 min",
+   "w_due": "2026-11-23 11:30:00-05:00",
+   "w_speed_min": 51,
+   "w_daybefore_text": false
+  }
+ },
+ "f87f1252-70a0-4265-907e-cec51085f2a7": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Smart view (rescheduled while in Needs Confirmation)",
+   "w": {
+    "dials": 2,
+    "first_dial": "2026-11-23 17:55:42.747000+00:00",
+    "touched": true,
+    "connected": true,
+    "double_dial": "Yes",
+    "voicemail": false,
+    "text": "Not required (welcome call, from Nov 17)",
+    "finished": true,
+    "dropoff": "",
+    "on_time": false
+   },
+   "w_required": "Yes",
+   "w_reason": "Overnight: next shift start + 30 min",
+   "w_due": "2026-11-23 11:30:00-05:00",
+   "w_speed_min": 116,
+   "w_daybefore_text": false
+  }
+ },
+ "aa34a38d-661a-4103-b4af-1e09742c13d7": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack only",
+   "alert_lead": "lead_g8AnjMvjMinGcQjpwtZNRFEI3GdWHS1fW2MbTqL3HA1"
+  }
+ },
+ "7b2c8daa-3af0-44e8-9fe0-108e427fe3a5": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Yes"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_hVafIILwDTLexh6wREqkh5WZ5lyYTXL6LNH2rYS7D7C"
+  }
+ },
+ "e6527524-9995-4724-8e15-4f8a3024be5c": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "No"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_6AbW86s0qbuVYtldRhxj6ZWHvde9QGVDQR5QzNgVHlk"
+  }
+ },
+ "88305394-1d13-4dc6-ac06-8b0231a27802": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "Not in his queue"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "w": {
+    "dials": 0,
+    "first_dial": null,
+    "touched": false,
+    "connected": false,
+    "double_dial": "",
+    "voicemail": false,
+    "text": false,
+    "finished": false,
+    "dropoff": "Not touched",
+    "on_time": false
+   },
+   "w_required": "Yes",
+   "w_reason": "Overnight: next shift start + 30 min",
+   "w_due": "2026-11-30 11:30:00-05:00",
+   "w_speed_min": null,
+   "w_daybefore_text": true,
+   "lead_id": "lead_S3STH2pcKuhwiHtYo73Ef9b4mfMjnRuJGA0TnhkYQ3Q"
+  }
+ },
+ "dac71439-16b3-4214-b2be-6d9249ddedf8": {
+  "was": {
+   "queue": "Not in his queue",
+   "w_required": "No"
+  },
+  "set": {
+   "queue": "Slack + smart view",
+   "lead_id": "lead_BMILlOPHmKawumFWfw1IxxyeI70QMtfFsNCxpbSBpnD"
+  }
+ }
+}

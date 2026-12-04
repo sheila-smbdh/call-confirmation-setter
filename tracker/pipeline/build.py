@@ -160,12 +160,29 @@ eod = {}
 for f in sorted(glob.glob(f"{D}/eod*.json")):
     eod.update(json.load(open(f)))
 optional = lambda name: json.load(open(f"{D}/{name}")) if os.path.exists(f"{D}/{name}") else {}
+
+def history(stem):
+    """Records earlier runs saved to Supabase (call_confirm_raw_records rows: {payload: ...}) from DATA_DIR/<stem>*.json
+    (paged: <stem>_0.json, <stem>_1000.json, ...), or [] if none were pulled."""
+    out = []
+    for f in sorted(glob.glob(f"{D}/{stem}*.json")):
+        d = json.load(open(f))
+        out += [r.get("payload") or {} for r in d] if isinstance(d, list) else []
+    return out
 lead_fix = optional("lead_fix.json")
 overrides = optional("overrides.json")
 miss_overrides = optional("miss_overrides.json")   # {"<event id>|welcome|daybefore|545|followup-<date>": "<verified reason>"} (step 7c)
 text_conf = optional("text_confirms.json")   # prospects who confirmed by text (Sheila, Nov 13); see text_confirms.py
 closer_cc = optional("closer_contact.json")   # prospects already talking with someone other than Gino (Dec 3); see closer_contact.py
 alerts = [json.loads(l) for l in open(f"{D}/slack_alerts.jsonl")]
+# Sheila, Dec 4: a run reads only the last 4 days of #call-confirmation, but it rebuilds calls booked up to 2+ weeks
+# earlier, so older bookings lost their alert and showed "Not in his queue" (Daniel Day, Tim Canaley, Jack Hatem, Edmond
+# Roohinian, Nov 22-28). Every alert earlier runs saved to Supabase is added back (runbook step 4: slack_alerts_prev_*.json).
+_seen = {a.get("ts") for a in alerts}
+for x in history("slack_alerts_prev_"):
+    if x.get("ts") not in _seen and x.get("type"):
+        alerts.append(x)
+        _seen.add(x.get("ts"))
 booked_alerts = [a for a in alerts if a["type"] == "NEW CALL BOOKED"]
 for a in booked_alerts:
     a["t"] = datetime.strptime(a["posted_at_et"], "%Y-%m-%d %H:%M").replace(tzinfo=ET)
@@ -173,6 +190,12 @@ alert_leads = {a["lead_id"] for a in booked_alerts}
 lsc = {}
 for f in sorted(glob.glob(f"{D}/lsc_*.json")):
     for x in json.load(open(f))["data"]:
+        lsc[x["id"]] = x
+# Sheila, Dec 4: status changes earlier runs saved (runbook step 6: prev_lsc_*.json). When a duplicate lead the booking Zap
+# created is merged into an older lead, Close drops the duplicate's history, including its move to Needs Confirmation
+# (Jack Hatem, Edmond Roohinian, Nov 22-28); the saved copy still shows it.
+for x in history("prev_lsc_"):
+    if x.get("id") and x.get("lead_id") and x["id"] not in lsc:
         lsc[x["id"]] = x
 status_changes = {}
 for x in lsc.values():
@@ -353,7 +376,15 @@ for ev in scope:
     email = (i.get("email") or "").lower()
     mail_alert = [a for a in booked_alerts if (a.get("lead_email") or "").lower() == email]
     by_mail = [l for l, mid in cands.items() if email and any((a_.get("email") or "").lower() == email for a_ in (M.get(mid) or {}).get("attendees") or [])]
+    # Sheila, Dec 4: this booking's own "NEW CALL BOOKED" alert (same email or lead, posted 15 min before to 3 hours after
+    # the booking). Its lead is the one the Zap moved to Needs Confirmation, so it decides between duplicate leads (Daniel
+    # Day vs his wife's lead; Tim Canaley's two leads), and its lead id may be a duplicate merged away since.
+    bk_alerts = [a for a in booked_alerts if p(ev["created"]) - timedelta(minutes=15) <= a["t"] <= p(ev["created"]) + timedelta(hours=3)
+                 and (a["lead_id"] in cands or (email and (a.get("lead_email") or "").lower() == email))]
+    bk_leads = {a["lead_id"] for a in bk_alerts if a.get("lead_id")}
     lead = (lead_fix.get(ev["uri"])
+            or next((l for l in by_mail if l in bk_leads), None)
+            or next((l for l in cands if l in bk_leads), None)
             or (by_mail[0] if len(by_mail) == 1 else None)
             or next((l for l in by_mail if l in alert_leads), None)
             or next((l for l in cands if l in alert_leads), None)
@@ -389,15 +420,29 @@ for ev in scope:
 
     # ---- queue (Slack alert / smart view status) for the booking ----
     win_lo, win_hi = booked - timedelta(minutes=15), booked + timedelta(hours=3)
-    in_slack = any(win_lo <= a["t"] <= win_hi and (a["lead_id"] == lead or (a.get("lead_email") or "").lower() == email) for a in booked_alerts)
-    in_view = any(win_lo <= ts <= win_hi and new in NC for ts, old, new, uid in status_changes.get(lead, []))
+    in_slack = bool(bk_alerts) or any(win_lo <= a["t"] <= win_hi and a["lead_id"] == lead for a in booked_alerts)
+    # Dec 4: the move to Needs Confirmation may be on a duplicate of this lead (the alert's lead, or another lead with
+    # this booking on it), including one merged away since. Any of them counts.
+    aliases = {lead} | bk_leads | set(by_mail)
+    in_view = any(win_lo <= ts <= win_hi and new in NC for l_ in aliases if l_ for ts, old, new, uid in status_changes.get(l_, []))
     row["queue"] = "Slack + smart view" if in_slack and in_view else ("Slack only" if in_slack else ("Smart view only" if in_view else "Not in his queue"))
+    if bk_leads - {lead}:
+        row["alert_lead"] = sorted(bk_leads - {lead})[0]
     # Sheila, Dec 3: a reschedule made while the lead was still in Needs Confirmation stayed in his smart view. Its
     # status didn't change, so there is no new status change to find; credit it to him. Calls moved at or after the
     # original call time (status Call in Progress) or after he confirmed (status Confirmed) still aren't in his queue.
     resched_nc = bool(lead and i.get("old_invitee") and not in_slack and not in_view and status_at(lead, booked)[0] in NC)
     if resched_nc:
         row["queue"] = "Smart view (rescheduled while in Needs Confirmation)"
+    # Sheila, Dec 4: Gino moved the call himself while on the phone with the prospect (Amrish Patel, Nov 20: the prospect
+    # called him back, asked for Sunday, and he rescheduled it 3 minutes later, after he had already confirmed the old
+    # time). The new call was in his hands, so it's in his queue, and that call is its welcome call (30-minute lookback).
+    elif lead and i.get("old_invitee") and row["queue"] == "Not in his queue" and any(
+            c["lead_id"] == lead and booked - timedelta(minutes=30) <= p(c["date_created"]) <= booked
+            and (is_conn(c) or (c["direction"] == "inbound" and c.get("disposition") == "answered" and (c.get("duration") or 0) >= 45))
+            for c in allcalls):
+        row["queue"] = "Rescheduled by Gino on the phone with the prospect"
+        resched_nc = True
 
     # ---- welcome call ----
     row["w"] = None
