@@ -88,7 +88,13 @@ def diff(dump, work):
     fixes = {}
     for ev, n in sorted(new.items(), key=lambda kv: kv[1]["call_date"]):
         o = old.get(ev)
-        if not o or o.get("queue") != "Not in his queue" or n.get("queue") == "Not in his queue":
+        if not o or o.get("queue") != "Not in his queue":
+            continue
+        if n.get("queue") == "Not in his queue":
+            # Dec 4: still not in his queue; add why (closer's / should reach Gino / gap) for the management card.
+            if n.get("nq_kind") and not o.get("nq_kind"):
+                fixes[ev] = {"was": {"queue": "Not in his queue", "nq_kind": None},
+                             "set": {"nq_kind": n["nq_kind"], "nq_reason": n["nq_reason"]}}
             continue
         fx = {"was": {"queue": o.get("queue"), "w_required": o.get("w_required")},
               "set": {k: n[k] for k in KEEP if k in n and k != "lead_id"}}

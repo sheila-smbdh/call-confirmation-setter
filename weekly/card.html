@@ -40,6 +40,7 @@
   .nw li.ok b { color:var(--g); } .nw li.miss b { color:var(--r); }
   .nw li.wait::before { background:#d4a017; } .nw li.wait b { color:#b8860b; }
   .nw li span { color:var(--muted); font-size:10.5px; }
+  .nq { margin:-3px 0 8px; } .nq li { font-size:10.5px; }
   .note { font-size:9.5px; color:var(--muted); margin-top:6px; }
 
   .fw { display:grid; grid-template-columns: 5fr 1.1fr; gap:5px; }
@@ -60,7 +61,7 @@
    confirm_week and recovery_week as the nightly tracker run stored them). */
 const SAMPLE = {
   range: "Mon Nov 23 – Sun Nov 29", asof: "Data through Wed, Dec 2 · tracker run Dec 3, 5:41am ET",
-  cc: { scheduled: 135, in_queue: 121, worked: 74, not_worked: 47, accepted_at_booking: 28, before_shift: 14, not_reached: 5,
+  cc: { scheduled: 135, in_queue: 125, not_in_queue_closer: 6, not_in_queue_gino: 4, not_in_queue_gap: 0, worked: 74, not_worked: 47, accepted_at_booking: 28, before_shift: 14, not_reached: 5,
         outcomes: { confirmed: 33, you_cancelled: 8, they_cancelled: 10, no_response_kept: 14, missed_cancel: 1 } },
   rec: { new: { lost: 52, no_show: 26, cancel: 12, resched: 14, worked: 11, rebooked: 1, showed: 0, ahead: 0,
                 stl_in_n: 10, stl_in_median: 30, stl_out_n: 1, stl_out_median: 378 },
@@ -77,6 +78,8 @@ const OUT = [["confirmed", "Confirmed", "accepted the invite, or confirmed by ph
   ["no_response_kept", "No response, call kept", "no 5:45 cancel allowed: next-day booking, Sun/Mon call, or booked after 5:45", "#7a8190"],
   ["missed_cancel", "Should've cancelled", "no response and not cancelled at 5:45", "#c2362f"]];
 const gone = c.scheduled - c.in_queue;
+/* Sheila, Dec 4: why the calls that didn't reach his queue didn't (tracker build.py nq_kind). Older payloads lack it. */
+const NQ = gone && c.not_in_queue_closer != null;
 const cell = (v, l, cls = "", sub = "") => `<div class="${cls}"><div class="v">${v}</div><div class="n">${l}</div>${sub ? `<div class="st">${sub}</div>` : ""}</div>`;
 /* Sheila, Dec 4: median speed to lead under "he worked", from landing in recovery (smart view / Slack) to his first call */
 const mins = v => v < 90 ? `${v} min` : `${(v / 60).toFixed(1)} h`;
@@ -89,7 +92,8 @@ document.getElementById("app").innerHTML = `
   <div class="sub"><b style="color:var(--ink)">${d.range}</b> · ${d.asof}</div>
 
   <div class="box"><h3>Call confirmation <span>· calls scheduled that ${P}</span></h3>
-    <div class="flow"><b>${c.scheduled}</b> D2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
+    <div class="flow"><b>${c.scheduled}</b> D2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)${NQ ? ":" : ""}</span>` : ""}</div>
+    ${NQ ? `<ul class="nw nq">${c.not_in_queue_closer ? `<li class="ok"><b>${c.not_in_queue_closer}</b> the closer moved at the prospect's request <span>· same or next day, or the new invite accepted: the closer's to confirm</span></li>` : ""}${c.not_in_queue_gino ? `<li class="wait"><b>${c.not_in_queue_gino}</b> the closer moved 2+ days out, new invite not accepted <span>· should reach Gino: workflow fix pending</span></li>` : ""}${c.not_in_queue_gap ? `<li class="miss"><b>${c.not_in_queue_gap}</b> new bookings with no Slack alert or Needs Confirmation <span>· gap upstream of Gino</span></li>` : ""}</ul>` : ""}
     <div class="top"><div><div class="v">${c.worked}</div><div class="n">leads he worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
       <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li>${c.not_reached_excused == null ? `<li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· on Reviews</span></li>` : `<li class="ok"><b>${c.not_reached_excused}</b> not reached, excused on Reviews <span>· e.g. closer in contact</span></li><li class="miss"><b>${c.not_reached_missed}</b> not reached, counts as a miss on Reviews</li>${c.not_reached_pending ? `<li class="wait"><b>${c.not_reached_pending}</b> not reached, waiting on a decision on Reviews</li>` : ""}`}</ul></div></div>
     <div class="fl">What happened to the ${c.worked} he worked</div>

@@ -8,6 +8,56 @@
    "queue": "Smart view (rescheduled while in Needs Confirmation)"
   }
  },
+ "196f4f5b-49c1-4989-a8d0-07d6b00debac": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
+  }
+ },
+ "bab27798-90be-482e-93da-4f79fd43fc11": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 9 3:55 PM)"
+  }
+ },
+ "80f27acf-4eef-42c2-bcf9-03aab5a4881b": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 10 2:27 PM)"
+  }
+ },
+ "a7544b5d-3b2f-421b-ac89-ca97c008713e": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gap",
+   "nq_reason": "New booking with no Slack alert or Needs Confirmation"
+  }
+ },
+ "133939a4-7a43-4c4c-a312-b6377084b427": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 10 1:33 PM)"
+  }
+ },
  "0e63e828-d7af-4757-ae31-9bbe683d607f": {
   "was": {
    "queue": "Not in his queue",
@@ -33,6 +83,16 @@
    "w_speed_min": 4,
    "w_daybefore_text": false,
    "lead_id": "lead_OmWI3uE4hXtZ7cdjgtMDWbhTMiOaZAkfOfsSKXUIRVc"
+  }
+ },
+ "599d6c4c-382b-4cf6-ba0f-fddd028d2f1b": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
   }
  },
  "dd82de3e-5407-41f1-bfff-9d894429e42b": {
@@ -87,6 +147,16 @@
    "w_reason": "Reached his queue (tracker fix, Dec 4); ramp week, not scored after the fact"
   }
  },
+ "4a9f4de1-4bfe-4177-bf66-c943e489eeb9": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
  "73c6e410-0f4c-4388-ac5c-811da9a4044c": {
   "was": {
    "queue": "Not in his queue",
@@ -114,6 +184,16 @@
    "lead_id": "lead_8CEjpSXgI4TGN6X3P9w617El1WrChpksBrt2f5IziCi"
   }
  },
+ "101160ba-d458-4b17-9fca-917e01b8274c": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
  "22295ec6-d8e5-4006-a807-cf5e14fad675": {
   "was": {
    "queue": "Not in his queue",
@@ -124,6 +204,26 @@
    "w": null,
    "w_required": "No",
    "w_reason": "Reached his queue (tracker fix, Dec 4); ramp week, not scored after the fact"
+  }
+ },
+ "56c19f4f-4b07-4512-aa27-707ce6849dda": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
+  }
+ },
+ "a21e789e-e7fa-41ee-b980-07016d37ee78": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
   }
  },
  "ccd9345c-2614-4f24-a838-20c5b916ba9a": {
@@ -145,6 +245,16 @@
   },
   "set": {
    "queue": "Slack + smart view"
+  }
+ },
+ "eb70d8d8-9844-4321-a5e0-0536f0ccf1e1": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
   }
  },
  "3d2f621a-05c3-465b-8bee-dbc11aaa4b82": {
@@ -171,6 +281,16 @@
    "w_due": "2026-11-20 17:05:50.946858+00:00",
    "w_speed_min": 0,
    "w_daybefore_text": false
+  }
+ },
+ "59c8ae53-9d4d-4c9d-a285-6a1df4723733": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
   }
  },
  "0edf23ed-9138-4bf3-a866-543fe4da5a1c": {
@@ -226,6 +346,16 @@
    "w_daybefore_text": false
   }
  },
+ "2dad661e-e76d-4406-a15d-31415fe88da4": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 21 11:25 AM)"
+  }
+ },
  "98aefccf-697b-414a-8c48-c77f0f4915b4": {
   "was": {
    "queue": "Not in his queue",
@@ -236,6 +366,36 @@
    "lead_id": "lead_JNqgRSKQvLqAtgL7RQoGNsJsvAPC0u9KrK1el0Fobgp"
   }
  },
+ "c5c11b6f-17d2-4291-bbd4-9f809c964115": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
+  }
+ },
+ "c96aef71-5668-4418-9a43-24d2e7eec53e": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
+ "172ab055-0f5b-4172-99b7-5d6ae43b11fb": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
+  }
+ },
  "ade5399e-423b-4800-bedc-5f2b267af80c": {
   "was": {
    "queue": "Not in his queue",
@@ -243,6 +403,16 @@
   },
   "set": {
    "queue": "Smart view (rescheduled while in Needs Confirmation)"
+  }
+ },
+ "1eb4a122-e5b7-4a4d-9c22-0da346b582fc": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
   }
  },
  "56f49d9b-3ac3-434b-9036-5e30a470c6e8": {
@@ -291,6 +461,26 @@
    "w_daybefore_text": false
   }
  },
+ "b8bb4b28-b8b4-432d-a2d5-9f4a7f0974fa": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
+ "ce92ef13-ebd6-4d03-ab1e-89c68696e6af": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
+  }
+ },
  "f87f1252-70a0-4265-907e-cec51085f2a7": {
   "was": {
    "queue": "Not in his queue",
@@ -317,6 +507,26 @@
    "w_daybefore_text": false
   }
  },
+ "daed71c9-4408-471b-8970-c43c26c560da": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 24 4:53 PM)"
+  }
+ },
+ "9513c9c4-f0f0-4f5f-9674-74f0af310cac": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Nov 26 12:32 PM)"
+  }
+ },
  "aa34a38d-661a-4103-b4af-1e09742c13d7": {
   "was": {
    "queue": "Not in his queue",
@@ -325,6 +535,16 @@
   "set": {
    "queue": "Slack only",
    "alert_lead": "lead_g8AnjMvjMinGcQjpwtZNRFEI3GdWHS1fW2MbTqL3HA1"
+  }
+ },
+ "300f94ea-9cd8-48d6-bd81-524808caef4c": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "gino",
+   "nq_reason": "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
   }
  },
  "7b2c8daa-3af0-44e8-9fe0-108e427fe3a5": {
@@ -382,6 +602,36 @@
   "set": {
    "queue": "Slack + smart view",
    "lead_id": "lead_BMILlOPHmKawumFWfw1IxxyeI70QMtfFsNCxpbSBpnD"
+  }
+ },
+ "5e1f84a2-981f-4d10-a5a0-5a904edf5870": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
+ "b6280e57-8f93-4d6a-a21c-d99396556c16": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it to the same or next day"
+  }
+ },
+ "a3b8983e-35fd-47c7-b513-ca217f900ad6": {
+  "was": {
+   "queue": "Not in his queue",
+   "nq_kind": null
+  },
+  "set": {
+   "nq_kind": "closer",
+   "nq_reason": "Closer moved it; prospect accepted the new invite (Dec 2 10:00 AM)"
   }
  }
 }

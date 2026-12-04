@@ -443,6 +443,24 @@ for ev in scope:
             for c in allcalls):
         row["queue"] = "Rescheduled by Gino on the phone with the prospect"
         resched_nc = True
+    # Sheila, Dec 4: why a call didn't reach his queue, for the management card. A call the closer moved (a Calendly
+    # reschedule) stays with the closer when the new time is the same or next day, or the prospect accepted the new
+    # invite before the day before, or it was cancelled by then. Moved 2+ days out and not accepted = it should reach
+    # Gino (Jennifer Johnson, Grant Webster, DeShawn White, Jason Spencer, Nov 22-28) until the Zap sends these to his
+    # queue. Any other call missing from his queue is a new booking with no alert or status: a gap upstream of him.
+    if row["queue"] == "Not in his queue":
+        dbs = shift_start(cd - timedelta(days=1))
+        acc_db = first_accept(lead, booked - timedelta(minutes=1), dbs) if lead else None
+        if not i.get("old_invitee"):
+            row["nq_kind"], row["nq_reason"] = "gap", "New booking with no Slack alert or Needs Confirmation"
+        elif booked >= et(cd - timedelta(days=1), 0):
+            row["nq_kind"], row["nq_reason"] = "closer", "Closer moved it to the same or next day"
+        elif acc_db:
+            row["nq_kind"], row["nq_reason"] = "closer", f"Closer moved it; prospect accepted the new invite ({fmt(acc_db)})"
+        elif cancel_at and cancel_at < dbs:
+            row["nq_kind"], row["nq_reason"] = "closer", "Closer moved it; cancelled before the day before"
+        else:
+            row["nq_kind"], row["nq_reason"] = "gino", "Closer moved it 2+ days out and the new invite wasn't accepted: should reach Gino"
 
     # ---- welcome call ----
     row["w"] = None

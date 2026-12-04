@@ -2,7 +2,23 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-04 (rev 14). **The newest section is first and overrides anything older below it** (000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-04 (rev 15). **The newest section is first and overrides anything older below it** (0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 0000000000000. Update Dec 4, 2026 (rev 15): closer reschedules 2+ days out
+
+From Sheila (Dec 4), after looking at the 10 Nov 22–28 calls that didn't reach his queue. A call the closer moves while already talking with the prospect is the closer's to confirm, **unless the closer moved it 2+ days out and the prospect hasn't accepted the new invite**: those still need Gino, and should reach his queue like a new booking.
+
+- **The rule (option A).** A call that didn't reach his queue is:
+  - **the closer's** when the closer moved it to the same or next day, the prospect accepted the new invite before the day before, or it was cancelled before the day before;
+  - **should reach Gino** when the closer moved it 2+ days out (booked before the day before) and the new invite wasn't accepted by then. Chatting with the closer doesn't change that;
+  - **a gap upstream** when it was a new booking (not a reschedule) with no Slack alert and no Needs Confirmation.
+- **Nov 22–28:** 6 the closer's (Jay Dhanani, Yehuda, Ethan ×2, Sief, Rupa), 4 should have reached Gino (Jennifer Johnson, Grant Webster, Jason Spencer, DeShawn White), 0 gaps. Nov 15–21: 3 and 2. Nov 29–Dec 5 so far: 3 and 1.
+- **Weekly and monthly card:** under "N didn't reach his queue", the card now splits them: the closer's (green), should reach Gino: workflow fix pending (amber), and upstream gaps (red). Once the Zap sends these reschedules to his queue they'll count as reached and the amber line goes to 0.
+- **Stopgap until the Zap is fixed:** the afternoon pre-check thread in #cc-gino lists upcoming "should reach Gino" calls with their Close links, for him to confirm like a new booking. No new Slack posts. **Not scored**: while these calls come only from the pre-check list, they never count as misses.
+- **The fix (open with Sheila and Jay):** when a closer reschedules a call to 2+ days out, the Zap should set Needs Confirmation - Reschedule and post the #call-confirmation alert, as it does for a new booking.
+- Past rows get the split from `row_fixes.json` (`nq_kind`), so earlier weeks' cards show it too.
 
 ---
 
