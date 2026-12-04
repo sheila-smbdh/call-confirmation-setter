@@ -1,0 +1,110 @@
+"""Shared: the call confirmation and call recovery summaries, for any date range.
+
+Used by the nightly run (supa.py saves the weekly summaries in Supabase, recovery.py the weekly recovery funnels) and
+by the monthly management card (weekly/build.py --month, Sheila, Dec 4), which rebuilds a month from the per-call
+rows already stored in Supabase (call_confirm_calls, call_confirm_reviews, recovery_row records). One copy of the
+rules, so the week and the month always count the same way.
+"""
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
+
+ET = ZoneInfo("America/New_York")
+
+
+# ---------------- call confirmation (Sheila, Dec 3) ----------------
+# Worked = he called, left a voicemail or texted on any checkpoint (welcome, follow-up, day-before). Each worked lead
+# counts once, in the first outcome that fits, in this order: he cancelled at 5:45; confirmed (accepted, or confirmed
+# by phone, text, the closer or a setter); they cancelled, declined or rescheduled; not cancelled when the 5:45 cancel
+# was due (a miss); else no response, and the call was kept because no 5:45 cancel was allowed (next-day booking,
+# Sunday or Monday call, booked after 5:45).
+def cc_touched(r):
+    # Dec 3: a dial the tracker credited from Close outside the run's activity window (build.py step 7c, e.g. "Welcome
+    # call made before this run's activity window (Close: Gino double dial ...)") counts as worked too.
+    cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
+    return any(c and (c.get("touched") or c.get("text") is True or "dial" in (c.get("excused") or "")) for c in cps)
+
+
+def cc_review(r, dec):
+    """Sheila, Dec 3: where a lead he was due to call but never reached ends up on the Reviews tab. Looks at the lead's
+    call confirmation misses (welcome, follow-up, day-before, 5:45; not logging errors). missed = any "Counts as a
+    miss"; else pending = any still blank, or none on Reviews yet; else excused (e.g. the closer was already in contact)."""
+    ds = [d for k, d in dec.items() if k.startswith(r["event"] + "|")]
+    if any(d == "Counts as a miss" for d in ds):
+        return "missed"
+    if not ds or any(d not in ("Excused", "Counts as a miss") for d in ds):
+        return "pending"
+    return "excused"
+
+
+def cc_outcome(r):
+    why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
+    if (r.get("r_result") or "").startswith("Cancelled"):
+        return "you_cancelled"
+    if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
+        return "confirmed"
+    if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
+        return "they_cancelled"
+    if r.get("r_result") == "Not cancelled":
+        return "missed_cancel"
+    return "no_response_kept"
+
+
+def cc_summary(rs, dec):
+    """rs: the tracker's merged call rows scheduled in the period. dec: {review_key: decision} for the Reviews misses."""
+    inq = [r for r in rs if r.get("queue") != "Not in his queue"]
+    worked = [r for r in inq if cc_touched(r)]
+    rest = [r for r in inq if not cc_touched(r)]
+    out = dict.fromkeys(("confirmed", "you_cancelled", "they_cancelled", "no_response_kept", "missed_cancel"), 0)
+    for r in worked:
+        out[cc_outcome(r)] += 1
+    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
+    late_rs = [r for r in rest if r.get("w_required") == "Yes"]
+    nr = dict.fromkeys(("excused", "missed", "pending"), 0)
+    for r in late_rs:
+        nr[cc_review(r, dec)] += 1
+    return {"scheduled": len(rs), "in_queue": len(inq), "worked": len(worked), "not_worked": len(rest),
+            "accepted_at_booking": acc, "before_shift": len(rest) - acc - len(late_rs), "not_reached": len(late_rs),
+            "not_reached_excused": nr["excused"], "not_reached_missed": nr["missed"], "not_reached_pending": nr["pending"],
+            "outcomes": out}
+
+
+# ---------------- call recovery funnels (Sheila, Nov 24) ----------------
+# "new": calls lost in the period (not backlog). "older": earlier lost calls and backlog leads he worked in the period.
+# Showed counts in the period the rebooked call is held, so showed (new + older) x $50 = that period's bonus.
+# Still ahead = credited rebooks whose new call hasn't happened yet; they are part of "rebooked".
+def _p(s):
+    d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def rec_funnels(rows, lo, hi):
+    """rows: recovery rows (recovery.py, or recovery_row payloads from Supabase). lo, hi: first and last day (dates)."""
+    def inwk(s_):
+        if not s_:
+            return False
+        if "T" in str(s_):
+            return lo <= _p(s_).astimezone(ET).date() <= hi
+        return lo.isoformat() <= str(s_) <= hi.isoformat()
+    new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
+    older = [r for r in rows if r not in new and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
+                                                   or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
+
+    def fn(rs, lost=True):
+        out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if lost else
+                   sum(1 for r in rs if any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])),
+                   rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (lost or inwk(r.get("rebooked_at")))),
+                   showed=sum(1 for r in rs if r.get("bonus") and inwk(r.get("show_date"))),
+                   ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
+        if lost:
+            out["lost"] = len(rs)
+            # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
+            out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
+            out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
+            out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
+            # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
+            for k, shift in (("in", True), ("out", False)):
+                ms = sorted(r["stl_minutes"] for r in rs if "stl_minutes" in r and r["stl_in_shift"] == shift)
+                out[f"stl_{k}_n"] = len(ms)
+                out[f"stl_{k}_median"] = (ms[len(ms) // 2] if len(ms) % 2 else round((ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2)) if ms else None
+        return out
+    return dict(new=fn(new), older=fn(older, False), bonus=sum(r.get("bonus") or 0 for r in rows if inwk(r.get("show_date"))))

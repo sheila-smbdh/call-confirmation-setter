@@ -27,6 +27,8 @@ rec_tasks* (Close searches, see bodies.py), rec_cal.jsonl (Calendly lookups), eo
 (rows already on the tracker, from merge.py), rec_overrides.json ({"<review key>": "<verified reason>"}).
 """
 import glob, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from summaries import rec_funnels   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -424,36 +426,11 @@ while d <= TODAY:
 # the Monday "Weekly setter review" thread, so it covers the same dates as the setter funnel card. Gino's Monday scorecard
 # keeps the Monday-to-Sunday weeks (rec_weeks.json).
 def week_funnels(wk):
-  weeks = {}
-  w = wk(SCORE_FROM)
-  while w <= TODAY:
-      lo, hi = w, w + timedelta(days=6)
-      inwk = lambda s_: bool(s_) and lo <= p(s_).astimezone(ET).date() <= hi if "T" in str(s_) else bool(s_) and lo.isoformat() <= str(s_) <= hi.isoformat()
-      new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
-      older = [r for r in rows if r not in new and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
-                                                     or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
-      def fn(rs, lost=True):
-          out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if lost else
-                     sum(1 for r in rs if any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])),
-                     rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (lost or inwk(r.get("rebooked_at")))),
-                     showed=sum(1 for r in rs if r.get("bonus") and inwk(r.get("show_date"))),
-                     ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
-          if lost:
-              out["lost"] = len(rs)
-              # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
-              out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
-              out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
-              out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
-              # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
-              for k, shift in (("in", True), ("out", False)):
-                  ms = sorted(r["stl_minutes"] for r in rs if "stl_minutes" in r and r["stl_in_shift"] == shift)
-                  out[f"stl_{k}_n"] = len(ms)
-                  out[f"stl_{k}_median"] = (ms[len(ms) // 2] if len(ms) % 2 else round((ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2)) if ms else None
-          return out
-      weeks[w.isoformat()] = dict(week=w.isoformat(), new=fn(new), older=fn(older, False),
-                                  bonus=sum(r["bonus"] for r in rows if inwk(r.get("show_date"))))
-      w += timedelta(days=7)
-  return weeks
+    weeks, w = {}, wk(SCORE_FROM)
+    while w <= TODAY:
+        weeks[w.isoformat()] = dict(week=w.isoformat(), **rec_funnels(rows, w, w + timedelta(days=6)))
+        w += timedelta(days=7)
+    return weeks
 
 
 json.dump(week_funnels(lambda x: x - timedelta(days=x.weekday())), open(f"{D}/rec_weeks.json", "w"), indent=0)

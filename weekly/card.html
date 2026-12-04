@@ -67,6 +67,8 @@ const SAMPLE = {
          older: { worked: 15, rebooked: 0, showed: 0, ahead: 0 }, bonus: 0 }
 };
 const d = window.DATA || SAMPLE;
+/* Sheila, Dec 4: the same card for a calendar month (weekly/build.py --month), for the monthly setter review */
+const MONTH = d.period === "month", P = MONTH ? "month" : "week";
 const c = d.cc, o = c.outcomes, n = d.rec.new, ol = d.rec.older;
 const pct = v => Math.round(v / Math.max(c.worked, 1) * 100);
 const OUT = [["confirmed", "Confirmed", "accepted the invite, or confirmed by phone or text", "#1f8a4c"],
@@ -83,10 +85,10 @@ const stl = x => { const p = [["in", "in shift"], ["out", "outside"]].filter(([k
 const split = [[n.no_show, "no-shows"], [n.cancel, "cancels"], [n.resched, "reschedule requests"]].filter(x => x[0] != null).map(x => x.join(" ")).join(" · ");
 
 document.getElementById("app").innerHTML = `
-  <div class="head"><h1>Call Confirmation Specialist <span>· weekly results</span></h1>${window.DATA ? "" : `<span class="sample">MOCKUP</span>`}</div>
+  <div class="head"><h1>Call Confirmation Specialist <span>· ${MONTH ? "monthly" : "weekly"} results</span></h1>${window.DATA ? "" : `<span class="sample">MOCKUP</span>`}</div>
   <div class="sub"><b style="color:var(--ink)">${d.range}</b> · ${d.asof}</div>
 
-  <div class="box"><h3>Call confirmation <span>· calls scheduled that week</span></h3>
+  <div class="box"><h3>Call confirmation <span>· calls scheduled that ${P}</span></h3>
     <div class="flow"><b>${c.scheduled}</b> D2C round-robin calls scheduled → <b>${c.in_queue}</b> reached his queue${gone ? ` <span>· ${gone} didn't (no Slack alert or smart view)</span>` : ""}</div>
     <div class="top"><div><div class="v">${c.worked}</div><div class="n">leads he worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
       <div class="side"><div class="v">${c.not_worked}</div><div class="n">not worked</div><ul class="nw"><li class="ok"><b>${c.accepted_at_booking}</b> accepted the invite at booking <span>· no call needed</span></li><li class="ok"><b>${c.before_shift}</b> held, cancelled or confirmed before his shift</li>${c.not_reached_excused == null ? `<li class="miss"><b>${c.not_reached}</b> he didn't reach in time <span>· on Reviews</span></li>` : `<li class="ok"><b>${c.not_reached_excused}</b> not reached, excused on Reviews <span>· e.g. closer in contact</span></li><li class="miss"><b>${c.not_reached_missed}</b> not reached, counts as a miss on Reviews</li>${c.not_reached_pending ? `<li class="wait"><b>${c.not_reached_pending}</b> not reached, waiting on a decision on Reviews</li>` : ""}`}</ul></div></div>
@@ -97,13 +99,13 @@ document.getElementById("app").innerHTML = `
 
   <div class="box"><h3>Call recovery <span>· lost calls and the bonus</span></h3>
     <div class="fw"><div>
-      <div class="fl">Lost this week${split ? ": " + split : ""}</div>
+      <div class="fl">Lost this ${P}${split ? ": " + split : ""}</div>
       <div class="fn">${cell(n.lost, "lost calls")}${cell(n.worked, "he worked", "", stl(n))}${cell(n.rebooked, "rebooked")}${cell(n.showed, "showed")}${cell(n.ahead, "still ahead")}</div>
       <div class="fl">Older lost calls + backlog</div>
       <div class="fn">${cell("", "", "blank")}${cell(ol.worked, "he worked")}${cell(ol.rebooked, "rebooked")}${cell(ol.showed, "showed")}${cell(ol.ahead, "still ahead")}</div>
     </div>
     <div class="fb"><div class="v">$${d.rec.bonus}</div><div class="n">bonus: both rows<br>${n.showed + ol.showed} showed × $50</div></div></div>
-    <div class="note">Still ahead = rebooked calls not held yet (part of rebooked). Showed counts the week the call is held, so all shows × $50 = the bonus.</div></div>
+    <div class="note">Still ahead = rebooked calls not held yet (part of rebooked). Showed counts the ${P} the call is held, so all shows × $50 = the bonus.</div></div>
 
   <div class="foot"><span>Numbers as stored in Supabase (setter-data) by the nightly tracker run</span><span>Questions? Sheila</span></div>`;
 </script>

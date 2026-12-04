@@ -278,36 +278,8 @@ cc_add = lambda s_, k, p_, l, o: cc_raw.append({"source": s_, "record_id": str(k
 # 5:45; confirmed (accepted, or confirmed by phone, text, the closer or a setter); they cancelled, declined or
 # rescheduled; not cancelled when the 5:45 cancel was due (a miss); else no response, and the call was kept because no
 # 5:45 cancel was allowed (next-day booking, Sunday or Monday call, booked after 5:45).
-def cc_touched(r):
-    # Dec 3: a dial the tracker credited from Close outside the run's activity window (build.py step 7c, e.g. "Welcome
-    # call made before this run's activity window (Close: Gino double dial ...)") counts as worked too.
-    cps = [r.get("w"), r.get("db")] + [f.get("cp") for f in (r.get("fu") or [])]
-    return any(c and (c.get("touched") or c.get("text") is True or "dial" in (c.get("excused") or "")) for c in cps)
-
-
-def cc_review(r, dec):
-    """Sheila, Dec 3: where a lead he was due to call but never reached ends up on the Reviews tab. Looks at the lead's
-    call confirmation misses (welcome, follow-up, day-before, 5:45; not logging errors). missed = any "Counts as a
-    miss"; else pending = any still blank, or none on Reviews yet; else excused (e.g. the closer was already in contact)."""
-    ds = [d for k, d in dec.items() if k.startswith(r["event"] + "|")]
-    if any(d == "Counts as a miss" for d in ds):
-        return "missed"
-    if not ds or any(d not in ("Excused", "Counts as a miss") for d in ds):
-        return "pending"
-    return "excused"
-
-
-def cc_outcome(r):
-    why = " ".join(r.get(k) or "" for k in ("w_reason", "db_reason", "r_reason"))
-    if (r.get("r_result") or "").startswith("Cancelled"):
-        return "you_cancelled"
-    if r.get("invite_now") == "Accepted" or "onfirmed" in why or "In contact with the closer" in why:
-        return "confirmed"
-    if r.get("calendly_status") in ("Cancelled", "Rescheduled") or r.get("invite_now") == "Declined":
-        return "they_cancelled"
-    if r.get("r_result") == "Not cancelled":
-        return "missed_cancel"
-    return "no_response_kept"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from summaries import cc_summary   # the counting rules, shared with the monthly card (Sheila, Dec 4)
 
 
 # Sheila, Dec 3: the same summary by Sunday-to-Saturday week too (source confirm_week_sun), for the weekly management
@@ -321,23 +293,7 @@ for r in ALL_CALLS:
     cc_weeks.setdefault(("confirm_week", date.fromordinal(cd.toordinal() - cd.weekday())), []).append(r)
     cc_weeks.setdefault(("confirm_week_sun", date.fromordinal(cd.toordinal() - (cd.weekday() + 1) % 7)), []).append(r)
 for (src, wk), rs in sorted(cc_weeks.items()):
-    inq = [r for r in rs if r.get("queue") != "Not in his queue"]
-    worked = [r for r in inq if cc_touched(r)]
-    rest = [r for r in inq if not cc_touched(r)]
-    out = dict.fromkeys(("confirmed", "you_cancelled", "they_cancelled", "no_response_kept", "missed_cancel"), 0)
-    for r in worked:
-        out[cc_outcome(r)] += 1
-    acc = sum(r.get("w_required") == "Accepted at booking" for r in rest)
-    late_rs = [r for r in rest if r.get("w_required") == "Yes"]
-    late = len(late_rs)
-    nr = dict.fromkeys(("excused", "missed", "pending"), 0)
-    for r in late_rs:
-        nr[cc_review(r, REVIEW_DEC)] += 1
-    cc_add(src, wk.isoformat(),
-        {"week": wk.isoformat(), "scheduled": len(rs), "in_queue": len(inq), "worked": len(worked),
-         "not_worked": len(rest), "accepted_at_booking": acc, "before_shift": len(rest) - acc - late, "not_reached": late,
-         "not_reached_excused": nr["excused"], "not_reached_missed": nr["missed"], "not_reached_pending": nr["pending"],
-         "outcomes": out}, None, wk.isoformat())
+    cc_add(src, wk.isoformat(), {"week": wk.isoformat(), **cc_summary(rs, REVIEW_DEC)}, None, wk.isoformat())
 
 emit("call_confirm_raw_records", "source,record_id", cc_raw)
 
