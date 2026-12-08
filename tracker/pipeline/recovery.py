@@ -56,7 +56,14 @@ def p(s):
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 et = lambda d, h, m=0: datetime.combine(d, time(h, m), ET)
-workday = lambda d: d.weekday() < 5
+# Sheila, Dec 8: a day Gino took off (his post in #sales-time-off, days_off.json from RUNBOOK step 4) isn't a workday:
+# nothing in recovery is due that day, the 5-day sequence pauses over it, and a reschedule request that lands that day
+# has no 15-minute target (like overnight ones).
+try:
+    DAYS_OFF = set(json.load(open(f"{D}/days_off.json")))
+except FileNotFoundError:
+    DAYS_OFF = set()
+workday = lambda d: d.weekday() < 5 and d.isoformat() not in DAYS_OFF
 fmt = lambda t: t.astimezone(ET).strftime("%a %b %-d %-I:%M%p").replace("AM", "am").replace("PM", "pm") if t else ""
 
 def in_shift(t):
@@ -236,8 +243,8 @@ for lead, rs in by_lead.items():
         # Sheila, Dec 4: speed to lead. The clock starts when the lead lands in a recovery status, which is when it shows
         # in his smart view and Slack (about 24 hours after the lost call), and stops at his first call. Split by whether
         # it landed during his shift (weekdays 11am-8pm ET), where the aim is 15 minutes, or outside it.
-        if stl(r):
-            r["stl_minutes"], r["stl_in_shift"] = stl(r)
+        if stl(r, DAYS_OFF):
+            r["stl_minutes"], r["stl_in_shift"] = stl(r, DAYS_OFF)
         # reschedule request speed (during shift only)
         if r["type"] == "Reschedule request" and in_shift(start) and start.astimezone(ET).date() >= SCORE_FROM:
             mins = round((first - start).total_seconds() / 60) if first else None

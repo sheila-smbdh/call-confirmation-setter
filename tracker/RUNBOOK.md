@@ -143,7 +143,8 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      - A post Gino deletes or edits after it was read isn't picked up again: if he says a day off changed, list it in
        the run summary for Sheila.
      A day off excuses every miss dated that day (slack_match.py; logging errors still go to review), the Daily tab
-     notes it, and the morning scorecard and the afternoon pre-check send nothing for it (step 12 saves the days to
+     shows "Day off" and leaves that day out of every KPI and the gate (export.py, Sheila, Dec 8), recovery.py skips it
+     as a business day, the Daily tab notes it, and the morning scorecard and the afternoon pre-check send nothing for it (step 12 saves the days to
      Supabase for them).
 
 4b. **#cc-gino: decisions from Sheila or Jay (scorecard threads and exceptions)** (a subagent keeps this out of your context)

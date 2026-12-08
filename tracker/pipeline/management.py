@@ -25,8 +25,6 @@ GR = T0 - 2              # group headers
 DS, OV, DB, RZ, GT = "Welcome: during-shift bookings", "Welcome: overnight bookings", "Day-before calls", "5:45 resolutions", "100% gate"
 dsum = lambda col_: f'SUMIFS(INDIRECT("Daily!{col_}:{col_}"),INDIRECT("Daily!A:A"),">="&$A{{r}},INDIRECT("Daily!A:A"),"<="&$B{{r}})'
 rvw = lambda more: f'COUNTIFS(Reviews!$A:$A,$A{{r}}{more})'
-ind = lambda g, n: f'INDIRECT("Calls!{C[(g, n)]}:{C[(g, n)]}")'
-wdue, wreq, wbt, wot = (ind("Welcome", "Due date"), ind("Welcome", "Required"), ind("Call", "Booking type"), ind("Welcome", "On time"))
 cols_ = [
     ("start", "Week", "Week starting (Mon)", None, "mmm d, yyyy"),
     ("end", "Week", "Week ending (Sun)", "={start}{{r}}+6", "mmm d, yyyy"),
@@ -49,15 +47,20 @@ cols_ = [
     ("due", "Supporting numbers", "Checkpoints due (all four types)", "=" + dsum(L(GT, "Checkpoints that count")), "0"),
     ("fin", "Supporting numbers", "Finished", "=" + dsum(L(GT, "Finished")), "0"),
     ("miss", "Supporting numbers", "Missed", "={due}{{r}}-{fin}{{r}}", "0"),
-    # capped at Missed: when a rule change (e.g. Nov 16) clears a miss that was already excused on Reviews, it isn't counted twice
-    ("exc", "Supporting numbers", "Misses you excused", "=MIN(" + rvw(',Reviews!$D:$D,"Miss",Reviews!$H:$H,"Excused"') + ",{miss}{{r}})", "0"),
+    # Sheila, Dec 8: only misses that still count today, matched to their Reviews row by key (Daily "Misses excused"). The
+    # old count (every Excused Reviews row that week, capped at Missed) also counted rows whose checkpoint later stopped
+    # counting, which could hide a miss Sheila or Jay counted. Days off are left out (Daily shows "Day off").
+    ("exc", "Supporting numbers", "Misses you excused", "=" + dsum(L("Weekly KPIs (working days only)", "Misses excused")), "0"),
     ("cnt", "Supporting numbers", "Misses that count", "={miss}{{r}}-{exc}{{r}}", "0"),
     ("wdue", "Supporting numbers", "During-shift welcome calls due", "=" + dsum(L(DS, "Due")), "0"),
+    # Sheila, Dec 8: from the Daily tab, so a day Gino took off is left out of both sides of KPI 2
     ("w15", "Supporting numbers", "First dialed within 15 min",
-     f'=COUNTIFS({wdue},">="&$A{{{{r}}}},{wdue},"<="&$B{{{{r}}}},{wreq},"Yes",{wbt},"During shift",{wot},"Yes")', "0"),
+     "=" + dsum(L("Weekly KPIs (working days only)", "During-shift welcome calls first dialed within 15 min")), "0"),
     ("lerr", "Supporting numbers", "Logging errors (all)", "=" + rvw(',Reviews!$D:$D,"Logging error"'), "0"),
     # Nov 24: recovery rows on Reviews are coaching only, so they never hold the week
-    ("todo", "Supporting numbers", "Reviews still to decide (this week)", "=" + rvw(',Reviews!$D:$D,"Miss",Reviews!$H:$H,""') + "+" + rvw(',Reviews!$D:$D,"Logging error",Reviews!$H:$H,""'), "0"),
+    # Sheila, Dec 8: misses still to decide are the working-day misses that still count today and have no decision yet
+    # (Daily); logging errors still to decide come from Reviews, days off included (a logging error isn't excused by one).
+    ("todo", "Supporting numbers", "Reviews still to decide (this week)", "=" + dsum(L("Weekly KPIs (working days only)", "Misses still to decide")) + "+" + rvw(',Reviews!$D:$D,"Logging error",Reviews!$H:$H,""'), "0"),
     ("notes", "Supporting numbers", "Notes", None, "@"),
 ]
 LET = {k: get_column_letter(i) for i, (k, *_r) in enumerate(cols_, 1)}

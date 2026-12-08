@@ -19,6 +19,10 @@ ALL_DAYS = [date(2026, 11, 10) + _td(days=i) for i in range((TODAY - date(2026, 
 ET = ZoneInfo("America/New_York")
 RUN_AT = datetime.now(ET).strftime("%b %-d, %Y, %-I:%M %p ET")
 rows = json.load(open(f"{D}/calls_all.json"))
+try:   # Dec 3: days Gino took off (his posts in #sales-time-off, RUNBOOK step 4)
+    DAYS_OFF = json.load(open(f"{D}/days_off.json"))
+except FileNotFoundError:
+    DAYS_OFF = {}
 FONT = "Arial"
 HDR = PatternFill("solid", fgColor="1F3864")
 FILL = {"Call": "D9E1F2", "Welcome": "E2EFDA", "Day-before": "FFF2CC", "5:45": "FCE4D6", "Check": "EDEDED", "Follow-up": "DDEBF7"}
@@ -334,24 +338,51 @@ add(RG_, "Recovered calls that showed",
     f'=COUNTIFS(INDIRECT("Recovery!{RCL[("Bonus", "Show date")]}:{RCL[("Bonus", "Show date")]}"),$A{{r}},INDIRECT("Recovery!{RCL[("Bonus", "Bonus ($)")]}:{RCL[("Bonus", "Bonus ($)")]}"),">0")')
 add(RG_, "Recovery bonus ($)",
     f'=SUMIFS(INDIRECT("Recovery!{RCL[("Bonus", "Bonus ($)")]}:{RCL[("Bonus", "Bonus ($)")]}"),INDIRECT("Recovery!{RCL[("Bonus", "Show date")]}:{RCL[("Bonus", "Show date")]}"),$A{{r}})', '"$"#,##0')
+# Sheila, Dec 8: the inputs the Management tab's weekly KPIs add up, by day. A day Gino took off (#sales-time-off) shows
+# "Day off" in every call confirmation column (SUMIFS skips text), so its checkpoints are left out of KPI 1, KPI 2 and the
+# Weekly tab's gate, not just excused. Misses are matched to their Reviews row by key, so only checkpoints that are still
+# a miss today count: a Reviews row for a checkpoint that later stopped counting (the call was cancelled, the closer was
+# already in contact) is ignored, instead of being capped at "Missed" as before.
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from reviews import items as _review_items   # the same misses and keys the Reviews tab uses
+MISS_KEYS = {}
+for _it in _review_items(rows):
+    if _it[3] == "Miss":
+        MISS_KEYS.setdefault(_it[1].isoformat(), []).append(_it[7])
+KG = "Weekly KPIs (working days only)"
+def rv_count(decision):
+    def v(d):
+        ks = MISS_KEYS.get(d, [])
+        if not ks:
+            return 0
+        arr = ";".join('"' + k.replace('"', '""') + '"' for k in ks)
+        return f'=SUMPRODUCT(COUNTIFS(Reviews!$L:$L,{{{arr}}},Reviews!$D:$D,"Miss",Reviews!$H:$H,"{decision}"))'
+    return v
+add(KG, "Working day", lambda d: "Day off" if d in DAYS_OFF else ("Weekend" if date.fromisoformat(d).weekday() >= 5 else "Yes"), "@")
+add(KG, "During-shift welcome calls first dialed within 15 min",
+    f'=COUNTIFS({WD},$A{{r}},{WR},"Yes",{WB},"During shift",{col("Welcome", "On time")},"Yes")')
+add(KG, "Misses now", f"={L('100% gate','Checkpoints that count')}{{r}}-{L('100% gate','Finished')}{{r}}")
+add(KG, "Misses excused", rv_count("Excused"))
+add(KG, "Misses that count", rv_count("Counts as a miss"))
+add(KG, "Misses still to decide", f"=MAX(0,{L(KG,'Misses now')}{{r}}-{L(KG,'Misses excused')}{{r}}-{L(KG,'Misses that count')}{{r}})")
+OFF_GROUPS = {DS, OV, DB, "5:45 resolutions", "100% gate", FU, KG}
 spec.append(("", "Notes", None, "@"))
 names = [(gg, h) for gg, h, ff, n in spec]
 DF = {DS: "E2EFDA", OV: "C6E0B4", "Welcome: not counted": "EDEDED", DB: "FFF2CC", "5:45 resolutions": "FCE4D6", "100% gate": "D9E1F2",
-      "Logging check": "EDEDED", cg: "EDEDED", "Daily follow-up calls": "DDEBF7", "": "FFFFFF", RG_: "E2EFDA"}
+      "Logging check": "EDEDED", cg: "EDEDED", "Daily follow-up calls": "DDEBF7", "": "FFFFFF", RG_: "E2EFDA", KG: "FFF2CC"}
 headers(dy, names, DF, {})
 notes = {"2026-11-10": "First day. Jay told Gino to do welcome calls only, so Nov 10 day-before calls and 5:45 cancels (for Nov 11 calls) don't count toward the gate.",
          "2026-11-11": "Day-before and 5:45 columns are for the next day's calls (Friday covers Saturday to Monday calls)."}
-try:   # Dec 3: days Gino took off (his posts in #sales-time-off, RUNBOOK step 4)
-    DAYS_OFF = json.load(open(f"{D}/days_off.json"))
-except FileNotFoundError:
-    DAYS_OFF = {}
 for d_, o in DAYS_OFF.items():
-    notes.setdefault(d_, "Day off (Gino's post in #sales-time-off): not working, so his misses that day are excused.")
+    notes.setdefault(d_, "Day off (Gino's post in #sales-time-off): not a working day, so nothing was due. Its checkpoints are left out of "
+                         "every KPI and the weekly gate (Sheila, Dec 8).")
 for d_ in ALL_DAYS:
     notes.setdefault(d_.isoformat(), "Weekend: no shift. Anything Gino did is still captured." if d_.weekday() >= 5 else "")
 for i, d in enumerate([d_.isoformat() for d_ in ALL_DAYS], 3):
     for j, (gg, h, ff, nf) in enumerate(spec, 1):
         v = date.fromisoformat(d) if h == "Date" else (notes[d] if h == "Notes" else (ff(d) if callable(ff) else ff.format(r=i)))
+        if d in DAYS_OFF and gg in OFF_GROUPS and h != "Working day":
+            v = "Day off"   # Sheila, Dec 8: not a working day, so nothing is due (left out of every KPI)
         c = dy.cell(i, j, v)
         c.font = Font(name=FONT, color="0000FF" if h == "Date" else "000000")
         c.number_format = nf
@@ -376,7 +407,11 @@ for lab, gg in (("During-shift welcome", DS), ("Overnight welcome", OV), ("Day-b
 wcols += [("5:45 cancels needed", "=" + inwk(L("5:45 resolutions", "Needed a cancel")), "0"),
           ("5:45 cancels done", "=" + inwk(L("5:45 resolutions", "Cancelled")), "0"),
           ("Checkpoints that count", "=" + inwk(L("100% gate", "Checkpoints that count")), "0"),
-          ("Finished", "=" + inwk(L("100% gate", "Finished")), "0"), ("Gate %", None, "0%"), ("Gate", None, "@"),
+          ("Finished", "=" + inwk(L("100% gate", "Finished")), "0"),
+          # Sheila, Dec 8: the gate the same way as KPI 1 on the Management tab: days off left out (Daily shows "Day off"),
+          # excused misses count as done, and misses still waiting on Reviews count against it until decided.
+          ("Misses excused", "=" + inwk(L(KG, "Misses excused")), "0"),
+          ("Gate % (after excused misses)", None, "0%"), ("Gate", None, "@"),
           ("Accepted at booking (no call needed)", "=" + inwk(L("Welcome: not counted", "Accepted at booking (no call needed)")), "0"),
           ("Logging errors", "=" + inwk(L("Logging check", "Logging errors")), "0"),
           ("Follow-up: due", "=" + inwk(L(FU, "Due")), "0"), ("Follow-up: touched", "=" + inwk(L(FU, "Touched")), "0"),
@@ -391,10 +426,10 @@ for j, (h, v, nf) in enumerate(wcols, 1):
     if v is None and h.endswith("finished %"):
         p = h[: -len(": finished %")]
         v = f"=IF({wl[p + ': due']}{{r}}=0,0,{wl[p + ': finished']}{{r}}/{wl[p + ': due']}{{r}})"
-    elif h == "Gate %":
-        v = f"=IF({wl['Checkpoints that count']}{{r}}=0,0,{wl['Finished']}{{r}}/{wl['Checkpoints that count']}{{r}})"
+    elif h == "Gate % (after excused misses)":
+        v = f"=IF({wl['Checkpoints that count']}{{r}}=0,0,({wl['Finished']}{{r}}+{wl['Misses excused']}{{r}})/{wl['Checkpoints that count']}{{r}})"
     elif h == "Gate":
-        v = f'=IF({wl["Gate %"]}{{r}}=1,"Pass","Fail")'
+        v = f'=IF({wl["Checkpoints that count"]}{{r}}=0,"",IF({wl["Gate % (after excused misses)"]}{{r}}>=1,"Pass","Fail"))'
     c = wk.cell(1, j, h)
     c.font = Font(name=FONT, bold=True, color="FFFFFF")
     c.fill = HDR
@@ -440,12 +475,12 @@ defs = [
     ("Can't tell", "The invite is accepted now but there is no calendar response email to show when. These don't count toward the gate."),
     ("Counts toward gate", "Nov 10 day-before calls and 5:45 cancels don't count: Jay told Gino to do welcome calls only on his first day."),
     ("Weekends", "No shift on Saturday or Sunday, so nothing is due. Weekend bookings are overnight bookings, due at the start of Monday's shift. On Friday he does the day-before call and 5:45 cancel for Saturday calls only. Sunday and Monday calls have no day-before call or 5:45 cancel (SOP, Nov 13). The update still runs every day so anything Gino does on a weekend is captured."),
-    ("Days off", "From Dec 3 (Sheila): a weekday Gino took off, per his post in #sales-time-off (the 'Sales Time Off' form: first and last day off), isn't a working day. Every miss dated that day goes on the Reviews tab already marked Excused (J says 'Day off (Slack)'), so it never counts against KPI 1, and no scorecard is posted for that day. Logging errors still go to review. A half day isn't a day off. If Sheila or Jay decide one of those items in #cc-gino, their decision wins."),
-    ("100% gate", "Every checkpoint that counts must be finished: overnight and during-shift welcome calls, daily follow-up calls (from Nov 19), day-before calls and 5:45 cancels. Weekly, Monday to Sunday."),
+    ("Days off", "From Dec 3 (Sheila): a weekday Gino took off, per his post in #sales-time-off (the 'Sales Time Off' form: first and last day off), isn't a working day. From Dec 8 (Sheila): nothing is due that day, so every checkpoint dated that day (welcome calls, follow-ups, day-before calls, 5:45 cancels) is left out of KPI 1, KPI 2 and the Weekly tab's gate entirely, and the Daily tab shows 'Day off'. Its misses still go on the Reviews tab already marked Excused (J says 'Day off (Slack)') as a record, and no scorecard or pre-check is sent for that day. In call recovery it isn't a business day: the 5-day sequence pauses over it, and a reschedule request that lands that day has no 15-minute target. Logging errors still go to review, by the day the call was booked. A half day isn't a day off. If Sheila or Jay decide one of those items in #cc-gino, their decision wins."),
+    ("100% gate", "Every checkpoint that counts must be finished: overnight and during-shift welcome calls, daily follow-up calls (from Nov 19), day-before calls and 5:45 cancels. Weekly, Monday to Sunday. Excused misses count as finished; misses still waiting on the Reviews tab count against it until decided. From Dec 8 (Sheila), only misses that still count today are matched to their Reviews row (by its key), and days he took off are left out."),
     ("Logging check", "Every time Gino recorded an invite as accepted (Call Confirmation 1, 3 or 9, the 'Confirmed and Accepted' outcome, or moving the lead to 'Confirmed'), it's checked against the calendar response emails at that moment. Not accepted then: the prospect's texts, his notes on the lead and his call transcript are read (Sheila, Nov 18). The prospect texted that they'll attend ('accept', 'I will be there') = valid (confirmed by text). The call transcript shows the prospect verbally confirmed they'll be on the call = valid (confirmed by phone), with or without a technical problem accepting (Sheila, Nov 24). Otherwise = logging error. If Sheila or Jay already approved it in #cc-gino, the Reviews row is filled in as Excused with a link."),
     ("Call recovery: lost call", "From Nov 24 (Sheila): a lead that lands in 'No Show - Recovery', 'Cancelled - Recovery' or 'Reschedule Request - Recovery', including his own 5:45 day-before cancels. A backlog lead he logs a Call Recovery day on gets a row too. Lost calls the closer never moved (found only by Zoom) aren't in his smart views, so they aren't scored. One row per lost call on the Recovery tab."),
-    ("Call recovery: 5-day sequence", "Starts at his first attempt, then 5 business days in a row. Day 1, 3 and 5: double dial, then voicemail and text if no one picks up. Days 2 and 4: double dial unless they pick up. Reached = a conversation, a screener he got through, an answered call of 45+ seconds with no voicemail, or the lead calling back. Steps he can't do (no voicemail option, hung up before the voicemail, a dial that never rang, a text that won't send) aren't misses. An answered call of 30-44 seconds with no outcome logged counts as a voicemail ('VM likely'; Sheila, Nov 27), but he should log 'No Answer – Left Voicemail'. A backlog lead he started before tracking began picks up at the day his Call Recovery field says (Nov 27). A lead who asks to be contacted later: he creates a Close task for that date, which pauses the sequence. If the lead's recovery status is corrected (e.g. Reschedule Request to No Show) before his first call, the corrected type applies (Nov 27). Ends early on a rebook or 'Not Interested'. An open task of his on the lead pauses it until the task's date. Windows run to midnight MT."),
-    ("Call recovery: reschedule request speed", "A reschedule request that lands during his shift is tracked for a first call within 15 minutes. Overnight ones have no speed target (Sheila, Nov 24)."),
+    ("Call recovery: 5-day sequence", "Starts at his first attempt, then 5 business days in a row. Day 1, 3 and 5: double dial, then voicemail and text if no one picks up. Days 2 and 4: double dial unless they pick up. Business days skip weekends and days Gino took off (Sheila, Dec 8). Reached = a conversation, a screener he got through, an answered call of 45+ seconds with no voicemail, or the lead calling back. Steps he can't do (no voicemail option, hung up before the voicemail, a dial that never rang, a text that won't send) aren't misses. An answered call of 30-44 seconds with no outcome logged counts as a voicemail ('VM likely'; Sheila, Nov 27), but he should log 'No Answer – Left Voicemail'. A backlog lead he started before tracking began picks up at the day his Call Recovery field says (Nov 27). A lead who asks to be contacted later: he creates a Close task for that date, which pauses the sequence. If the lead's recovery status is corrected (e.g. Reschedule Request to No Show) before his first call, the corrected type applies (Nov 27). Ends early on a rebook or 'Not Interested'. An open task of his on the lead pauses it until the task's date. Windows run to midnight MT."),
+    ("Call recovery: reschedule request speed", "A reschedule request that lands during his shift is tracked for a first call within 15 minutes. Overnight ones, and ones that land on a day he took off, have no speed target (Sheila, Nov 24 and Dec 8)."),
     ("Call recovery: logging", "The Call Recovery field set to that day (Day 1-5, Not Interested or Rebooked) on each day he works it, and a Call Confirmation Specialist activity when he rebooks. A rebook with no activity, or an activity of his with no new booking that's still there a day later (one he deleted doesn't count; Nov 27), is a recovery logging error."),
     ("Call recovery: credit and bonus", "Credit needs all of: he touched the lead after it landed in recovery and before the rebook, the new call is on the closers' round robin (Calendly 'Discovery Call ... - O2C'), and Calendly names Gino as the person who scheduled it (he books it himself, logged in; never sends the link). $50 when the lead shows to that call (#closer-eod, then Zoom), once per original lost call; counted in the week the call shows. 'Others who contacted the lead' lists anyone else who called the lead in between, for Sheila and Jay to check."),
     ("Call recovery: no gate", "Recovery is his discretionary effort for the bonus (Sheila, Nov 24). Recovery misses go on Reviews for coaching only. Nothing in recovery affects his base pay, his confirmation KPIs or whether the bonus pays, and the confirmation KPIs no longer gate the recovery bonus."),

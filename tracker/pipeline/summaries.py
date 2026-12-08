@@ -82,21 +82,26 @@ def _p(s):
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-def in_shift(t):
-    """His shift: weekdays 11am-8pm ET (9am-6pm MT)."""
+def in_shift(t, off=()):
+    """His shift: weekdays 11am-8pm ET (9am-6pm MT). off: days he took off (YYYY-MM-DD, #sales-time-off; Sheila, Dec 8),
+    which aren't shift days."""
     d = t.astimezone(ET)
-    return d.weekday() < 5 and 11 <= d.hour < 20
+    return d.weekday() < 5 and 11 <= d.hour < 20 and d.date().isoformat() not in off
 
 
-def stl(r):
+def stl(r, off=None):
     """Sheila, Dec 4: speed to lead for a lost call he worked, as (minutes, landed in shift), else None. The clock starts
     when the lead lands in a recovery status, which is when it shows in his smart view and Slack (about 24 hours after the
     lost call), and stops at his first call. Backlog leads never landed in his queue, so they have none. Worked out from
-    the row's start and first_attempt, so rows saved before Dec 4 get it too."""
+    the row's start and first_attempt, so rows saved before Dec 4 get it too.
+    Sheila, Dec 8: a lead that lands on a day he took off didn't land in his shift. recovery.py passes off (his days off)
+    and saves the result on the row; without off, the saved result is used, so the monthly card counts the same way."""
     if not r.get("first_attempt") or "backlog" in r["type"]:
         return None
+    if off is None and r.get("stl_minutes") is not None and "stl_in_shift" in r:
+        return r["stl_minutes"], r["stl_in_shift"]
     s = _p(r["start"])
-    return round((_p(r["first_attempt"]) - s).total_seconds() / 60), in_shift(s)
+    return round((_p(r["first_attempt"]) - s).total_seconds() / 60), in_shift(s, off or ())
 
 
 def rec_funnels(rows, lo, hi):
