@@ -2,7 +2,21 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-04 (rev 16). **The newest section is first and overrides anything older below it** (00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-08 (rev 17). **The newest section is first and overrides anything older below it** (000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 000000000000000. Update Dec 8, 2026 (rev 17): days off are left out of every KPI
+
+From Sheila (Dec 8), after Gino's Nov 30 – Dec 1 days off showed his speed to lead (KPI 2) for that week at 49%: on a day he took off he isn't held to anything, so it doesn't count at all.
+
+- **A day off isn't a working day.** Every checkpoint dated that day (welcome calls, follow-ups, day-before calls, 5:45 cancels) is left out of KPI 1 (confirmation score), KPI 2 (speed to lead) and the Weekly tab's gate, on both sides of the fraction. The Daily tab shows "Day off" in those columns. Rev 12 only excused those misses, which fixed KPI 1 but left KPI 2 counting every call due that day as late.
+- **KPI 1 counts only misses that still count today.** Each miss is matched to its Reviews row by key. The old count (every Excused Reviews row that week, capped at "Missed") also counted Reviews rows for checkpoints that later stopped counting (e.g. the call was cancelled), and could hide a miss Sheila or Jay counted. Week of Nov 30: 100% before, 94.6% now (Jay counted Yuri Tadesse's Dec 3 5:45 cancel; Joseph Burns and Ameer Brown still to decide). Earlier weeks also change: Nov 9 and Nov 16 (ramp) 100% to 96.6% and 96.9%, Nov 23 97.5% to 95.9%. No bonus changes: the recovery bonus has had no gate since Nov 24.
+- **KPI 2, week of Nov 30:** 49% (18 of 37) to 95% (18 of 19), so it's met.
+- **Weekly tab gate** is worked out like KPI 1: days off left out, excused misses count as done.
+- **Call recovery:** a day off isn't a business day. The 5-day sequence pauses over it, a reschedule request that lands that day has no 15-minute target, and a lead that lands that day doesn't count as landing in his shift for the speed-to-lead median.
+- **Unchanged:** the misses on a day off still go on Reviews marked Excused (J "Day off (Slack)") as a record; no scorecard or pre-check for that day; logging errors still go to review, dated by the day the call was booked (Lee Schenk's, booked Dec 1, was logged on Dec 3).
+- The Management tab isn't rebuilt by the nightly run, so its "First dialed within 15 min", "Misses you excused" and "Reviews still to decide" columns were updated once (with Sheila's approval) to add up the new Daily columns.
 
 ---
 
@@ -215,7 +229,7 @@ Gino explained all 8 items on his Fri Nov 13 scorecard in #cc-gino ([thread](htt
 | 7 | He reached the prospect on the day before, who said they had accepted (it didn't show in Close). He noted it in Close and didn't cancel. | **Spoke and confirmed by phone on the day before = no 5:45 cancel.** He logs the outcome "Conversation: Confirmed not Accepted" and a note. The 5:45 cancel is for prospects he couldn't reach. |
 | 8 | He cancelled at 5:45 as the process says; Calendly recorded the prospect as the canceller. | **Any cancel on the day before counts as the 5:45 cancel**, whoever Calendly names. Cancelling through the prospect's link records the prospect's name. |
 
-- The Management tab caps "Misses you excused" at "Missed", so a Reviews row excused by hand that the new rules also clear isn't counted twice.
+- The Management tab caps "Misses you excused" at "Missed", so a Reviews row excused by hand that the new rules also clear isn't counted twice. (Replaced Dec 8, rev 17: only misses that still count today are matched to their Reviews row.)
 - Reviews rows already on the sheet are never rewritten. The eight Nov 13 rows still need "Excused" in column H (Sheila is doing this).
 - "Confirmed = invite accepted" still holds for everything else. A spoken confirmation on the day before only removes the 5:45 cancel. It isn't an accepted invite, so he logs it as 5 (Spoke – not accepted yet), not 1, 3 or 9.
 
