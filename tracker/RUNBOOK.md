@@ -15,9 +15,14 @@ May, without asking:
   Reviews (columns A-G and L); write Management!K5 (run time) and Management!M5 (data through).
 - Reviews H-J "Excused" on misses dated on a day Gino took off per his #sales-time-off post (Sheila, Dec 3; same
   rows and same rules as below, J = "Day off (Slack)"), once Sheila adds this to her standing approval.
+- Reviews H-J "Coaching only" on call recovery rows (D "Recovery miss" or "Recovery logging") whose H, I and J are
+  all blank (Sheila, Dec 9): H = "Coaching only", I = "Call recovery: coaching only, doesn't affect KPIs or pay",
+  J = "Auto (recovery)", once Sheila adds this to her standing approval; until then, leave them blank and list them in
+  the run summary. A day off wins (those rows get the day-off "Excused"), and a later Sheila/Jay decision in #cc-gino
+  replaces "Coaching only".
 - Reviews H-J from Sheila's or Jay's decisions in #cc-gino (`slack_match.py` decides; Sheila, Nov 18: they decide
   every scorecard item in its thread and no longer edit the Reviews tab by hand). On rows whose H, I and J are all
-  blank, and on rows this run filled from Slack earlier (J ends in "(Slack)") when a newer Sheila/Jay reply changes
+  blank, and on rows this run filled earlier (J ends in "(Slack)" or is "Auto (recovery)") when a newer Sheila/Jay reply changes
   the decision: H = "Excused" or "Counts as a miss", I = "Approved/Decided in #cc-gino: <summary> <link>",
   J = "<name> (Slack)".
 - Supabase setter-data (ref `suoblmuvrmyfmuvlhqce`), `call_confirm_` tables only: insert or update (upsert) through
@@ -33,7 +38,7 @@ May, without asking:
 
 Must not:
 - Write anything to Close, Calendly or Supabase. Never delete or merge anything in Close.
-- Touch Reviews column K (the Action formula), any Reviews H-J a person filled in (J not ending in "(Slack)"), or any Management
+- Touch Reviews column K (the Action formula), any Reviews H-J a person filled in (J neither ending in "(Slack)" nor "Auto (recovery)"), or any Management
   cell other than K5 and M5 (approvals, inputs, and the formulas, including "Recovered calls that showed", which
   has added up the Daily tab since Nov 24).
 - Post anything else to Slack, or message anyone.
@@ -336,6 +341,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      It also excuses every miss (and recovery miss) dated on a day in `days_off.json` (Sheila, Dec 3): H "Excused",
      I "Day off: Gino took <day> off (#sales-time-off) <link>", J "Day off (Slack)", on new rows and on existing rows
      whose H-J are blank. A Sheila or Jay decision on the same item in #cc-gino wins.
+     Call recovery rows (D "Recovery miss" / "Recovery logging") with blank H-J get "Coaching only" (J "Auto
+     (recovery)"; Sheila, Dec 9): they never count toward KPIs or pay, so Sheila and Jay don't need to decide them.
+     Gino still sees and explains them on his scorecard. A Sheila or Jay decision in #cc-gino replaces it.
    - `python3 -I $P/reviews.py $DIR` -> `reviews_append.json` (rows Sheila or Jay already approved in Slack come
      pre-decided).
    - General rules (approvals with scope "general rule going forward") are hints only (Sheila, Nov 13): read the new

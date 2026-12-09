@@ -256,7 +256,8 @@ if "Reviews" in wb.sheetnames:
         rv.append({"review_key": key, "sheet_row": r, "week_start": v[0], "day": v[1], "checkpoint": v[2],
                    "kind": v[3], "lead_name": v[4], "what_happened": v[5], "note": v[6], "decision": v[7],
                    "reason": v[8], "decided_by": v[9],
-                   "decided_via": "slack" if key in slack else ("sheet" if v[7] else None),
+                   "decided_via": ("auto" if str(v[9] or "").startswith("Auto") else "slack" if key in slack
+                                   else ("sheet" if v[7] else None)),
                    "slack_ts": (slack.get(key) or {}).get("decision_ts"),
                    "last_run_id": RUN_ID, "updated_at": NOW})
     emit("call_confirm_reviews", "review_key", rv)

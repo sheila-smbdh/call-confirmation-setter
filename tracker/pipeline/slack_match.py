@@ -10,6 +10,8 @@ the Reviews tab of LIVE_XLSX. Writes:
                             Slack earlier (J ends in "(Slack)") when the newest Slack decision now says otherwise.
                             A decision a person typed into the sheet is never touched.
 reviews.py then pre-fills H-J on new rows from slack_decisions.json.
+Call recovery (Dec 9): a recovery item nobody decided is filled "Coaching only" (J "Auto (recovery)"), blank rows only;
+a later Sheila/Jay decision in #cc-gino replaces it.
 Days off (Dec 3): with DIR/days_off.json (Gino's posts in #sales-time-off), every miss dated on a day he took off is
 Excused (J "Day off (Slack)"), unless Sheila or Jay decided that item in #cc-gino. Logging errors still go to review.
 
@@ -135,6 +137,18 @@ if days_off:
                         "link": o.get("link", ""), "note": f"Day off: Gino took {d} off (#sales-time-off) {o.get('link', '')}".strip()}
 
 
+# Dec 9 (Sheila): call recovery items are coaching only (never in a KPI or the bonus), so she and Jay don't decide
+# them. Any recovery item that neither of them decided in #cc-gino, and that isn't excused as a day off, is filled
+# "Coaching only" (J "Auto (recovery)"). Only blank rows get it. A later Sheila or Jay decision in #cc-gino replaces it.
+# The scorecard still lists it for Gino to explain (it hides only "Excused" rows).
+REC_KINDS = {"Recovery miss", "Recovery logging"}
+AUTO = "Auto (recovery)"
+COACH = {"decision": "Coaching only", "decided_by": AUTO, "decision_ts": None, "summary": "", "link": "",
+         "note": "Call recovery: coaching only, doesn't affect KPIs or pay"}
+for x in load("rec_reviews.json", []):
+    out.setdefault(x["key"], dict(COACH))
+
+
 def i_text(d):
     return d.get("note") or f"{'Approved' if d['decision'] == 'Excused' else 'Decided'} in #cc-gino: {d['summary']} {d['link']}".strip()
 
@@ -145,13 +159,18 @@ if "Reviews" in wb.sheetnames:
     ws = wb["Reviews"]
     for i in range(2, ws.max_row + 1):
         key, kind = ws.cell(i, 12).value, ws.cell(i, 4).value
-        if not key or key not in out or kind not in KINDS:
+        if not key or kind not in KINDS:
+            continue
+        d = out.get(key) or (COACH if kind in REC_KINDS else None)   # an older recovery row no longer in rec_reviews
+        if not d:
             continue
         h, j = ws.cell(i, 8).value, str(ws.cell(i, 10).value or "")
         filled = any(ws.cell(i, c).value not in (None, "") for c in (8, 9, 10))
-        if filled and not (j.endswith("(Slack)") and h != out[key]["decision"]):
+        if d["decided_by"] == AUTO:
+            if filled:
+                continue   # "Coaching only" goes on blank rows only, never over anyone's decision
+        elif filled and not ((j.endswith("(Slack)") or j == AUTO) and h != d["decision"]):
             continue   # a person's decision, or already the same: leave it
-        d = out[key]
         fill.append({"range": f"Reviews!H{i}:J{i}", "values": [[d["decision"], i_text(d), d["decided_by"]]]})
 
 json.dump(out, open(os.path.join(DIR, "slack_decisions.json"), "w"), indent=1)

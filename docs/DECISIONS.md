@@ -2,7 +2,19 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-08 (rev 17). **The newest section is first and overrides anything older below it** (000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-09 (rev 18). **The newest section is first and overrides anything older below it** (0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 0000000000000000. Update Dec 9, 2026 (rev 18): call recovery reviews are "Coaching only"
+
+From Sheila (Dec 9): recovery misses don't affect Gino's KPIs or pay, so she and Jay shouldn't have to decide them.
+
+- **Reviews tab:** every call recovery row (D "Recovery miss" or "Recovery logging") with a blank decision is filled automatically: H "Coaching only", I "Call recovery: coaching only, doesn't affect KPIs or pay", J "Auto (recovery)". It no longer counts as a decision still needed.
+- **Overrides:** a recovery miss dated on one of Gino's days off still gets the day-off "Excused". If Sheila or Jay decide a recovery item in #cc-gino, their decision replaces "Coaching only".
+- **KPIs and pay:** unchanged. Recovery was already left out of KPI 1, KPI 2 and the gate (rev 10); "Coaching only" changes nothing there.
+- **Scorecard:** unchanged. Gino still sees his recovery items and explains them, so he can avoid them next time.
+- The 10 recovery rows that were blank on Dec 9 were marked "Coaching only" once, with Sheila's approval.
 
 ---
 
