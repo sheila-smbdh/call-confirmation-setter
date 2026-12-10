@@ -131,6 +131,10 @@
   .steps .mini { display: flex; align-items: baseline; gap: 5px; padding: 2px 6px; min-width: 0; }
   .steps .mini .n { overflow: hidden; text-overflow: ellipsis; }
   .steps .mini .v { font-size: 12px; }
+  .nw { list-style: none; margin-top: 2px; }
+  .nw li { font-size: 9.5px; color: var(--muted); line-height: 1.4; }
+  .nw li::before { content: "•"; margin-right: 5px; color: #a8a59c; }
+  .nw li b { color: var(--ink); font-weight: 600; }
   .coach { font-size: 9.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
   .coach b { color: var(--ink); font-weight: 600; }
   .wkline { font-size: 9.5px; color: var(--muted); margin-top: 5px; padding-top: 5px; border-top: 1px dashed #cbc8bf; line-height: 1.45; }
@@ -227,7 +231,7 @@ document.getElementById("app").innerHTML = `
     ${d.cc ? `<div class="ccbox"><h3>${d.cc.title} <span>· ${d.cc.range}</span></h3>
       <div class="ccflow">${d.cc.flow}</div>
       <div class="cctop"><div><div class="v">${d.cc.worked}</div><div class="n">leads you worked</div><div class="t">called, left a voicemail or texted to confirm</div></div>
-        <div class="side"><div class="v">${d.cc.notworked}</div><div class="n" style="color:var(--muted)">not worked</div><div class="t">${d.cc.notworked_note}</div></div></div>
+        <div class="side"><div class="v">${d.cc.notworked}</div><div class="n" style="color:var(--muted)">not worked</div><ul class="nw">${d.cc.notworked_note.split(" · ").map(x => `<li>${x.replace(/^(\d+)/, "<b>$1</b>")}</li>`).join("")}</ul></div></div>
       <div class="fl">What happened to the ${d.cc.worked} you worked</div>
       <div class="bar">${d.cc.out.map(o => `<div style="width:${o.v / d.cc.worked * 100}%;background:${o.c}"></div>`).join("")}</div>
       <div class="ccout">${d.cc.out.map(o => `<div style="border-color:${o.c}"><div class="v" style="color:${o.c}">${o.v}<small>${Math.round(o.v / d.cc.worked * 100)}%</small></div><div class="n">${o.n}</div><div class="t">${o.t}</div></div>`).join("")}</div>
