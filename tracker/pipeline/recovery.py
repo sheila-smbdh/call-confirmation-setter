@@ -422,6 +422,8 @@ while d <= TODAY:
                      d1_due=len(d1), d1_ok=sum(1 for x in d1 if x["status"] == "done"),
                      d25_due=len(d25), d25_ok=sum(1 for x in d25 if x["status"] == "done"),
                      log_err=len(logerr), worked=len(open_), reached=len(reached), rebooked=len(rebooked),
+                     # Sheila, Dec 10: the scorecard splits "worked" into that day's lost calls vs older lost calls + backlog
+                     worked_new=sum(1 for r in open_ if p(r["start"]).astimezone(ET).date() == d and "backlog" not in r["type"]),
                      shows=len(shows), shows_backlog=sum(1 for r in shows if "backlog" in r["type"]), bonus=sum(r["bonus"] for r in shows))
     d += timedelta(days=1)
 
