@@ -114,6 +114,18 @@
   .mini.bonus { background: var(--g-bg); } .mini.bonus .v { color: var(--g); }
   .tile .t { white-space: nowrap; }
   .mini.miss .v { color: #a0605b; }
+  .funnel { display: grid; grid-template-columns: 1.9fr 12px 1fr 12px 1fr 12px 1fr 12px 1fr; align-items: stretch; margin-bottom: 5px; }
+  .funnel .ar { display: flex; align-items: center; justify-content: center; color: #a8a59c; font-size: 11px; }
+  .funnel .mini .v { font-size: 16px; }
+  .funnel .lost { background: #fff; border: 1px solid var(--line); }
+  .funnel .lost .v { color: var(--ink); }
+  .funnel .lost .t { white-space: normal; }
+  .funnel .lost .t b { color: var(--ink); font-weight: 600; }
+  .steps { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px; align-items: center; }
+  .steps .sl { white-space: nowrap; font-size: 8.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; padding-right: 2px; }
+  .steps .mini { display: flex; align-items: baseline; gap: 5px; padding: 2px 6px; min-width: 0; }
+  .steps .mini .n { overflow: hidden; text-overflow: ellipsis; }
+  .steps .mini .v { font-size: 12px; }
   .coach { font-size: 9.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
   .coach b { color: var(--ink); font-weight: 600; }
   .wkline { font-size: 9.5px; color: var(--muted); margin-top: 5px; padding-top: 5px; border-top: 1px dashed #cbc8bf; line-height: 1.45; }
@@ -149,6 +161,7 @@ const DAYS = {
       effort: [["Resched. asks", "2/2", "called in 15 min", "g"], ["Day 1 touch", "3/4", "full sequence", "r"],
                ["Days 2–5", "5/5", "on schedule", "g"], ["Logging", "1", "error", "r"]],
       result: [["Rebooked", "2", "by you in Calendly", "i"], ["Showed", "1", "rebooked earlier", "i"], ["Bonus", "$50", "from those shows", "i"]],
+      day: {lost: 7, ns: 3, cxl: 2, rr: 2, worked: 9, rebooked: 2, shows: 1, bonus: "$50"},
       coach: [["Dana Lee", "Day 1 touch: no text after the 2nd dial"], ["Marcus Hill", "Logging: no-show status not set"]]
     }
   },
@@ -183,6 +196,7 @@ const DAYS = {
       effort: [["Resched. asks", "1/1", "called in 15 min", "g"], ["Day 1 touch", "2/2", "full sequence", "g"],
                ["Days 2–5", "4/5", "on schedule", "r"], ["Logging", "0", "errors", "g"]],
       result: [["Rebooked", "1", "by you in Calendly", "i"], ["Showed", "2", "rebooked earlier", "i"], ["Bonus", "$100", "from those shows", "i"]],
+      day: {lost: 5, ns: 2, cxl: 2, rr: 1, worked: 8, rebooked: 1, shows: 2, bonus: "$100"},
       coach: [["Priya Shah", "Day 3: no call on schedule"]],
       week: {range: "Mon Dec 1 – Sun Dec 7", lost: 23, split: "11 no-shows · 9 cancels · 3 reschedule requests", worked: 21, stl: "median 12 min to 1st call in shift, 3.1 h outside",
              rebooked: 9, showed: 5, ahead: 2, o_worked: 14, o_rebooked: 3, o_showed: 2, o_ahead: 1, bonus: "$350", bonus_note: "7 showed × $50"}
@@ -221,7 +235,16 @@ document.getElementById("app").innerHTML = `
 
   ${r ? `<div class="sec bot">
     <div class="sech"><h2>Call recovery<span class="tag">Bonus · not a KPI</span></h2><span class="r">for your bonus and coaching · no reply needed</span></div>
-    <div class="strip">${mini(r.effort)}<div class="gap"></div>${mini(r.result.slice(0, 2), "res")}${mini(r.result.slice(2), "bonus")}</div>
+    ${r.day ? `<div class="funnel">
+      <div class="mini lost"><div class="n">Lost calls ${d.day.split(",")[0]}</div><div class="v">${r.day.lost}</div>
+        <div class="t"><b>${r.day.ns}</b> no-showed · <b>${r.day.cxl}</b> cancelled · <b>${r.day.rr}</b> asked to reschedule</div></div>
+      <div class="ar">→</div><div class="mini res"><div class="n">You worked</div><div class="v">${r.day.worked}</div><div class="t">lost calls you touched</div></div>
+      <div class="ar">→</div><div class="mini res"><div class="n">Rebooked</div><div class="v">${r.day.rebooked}</div><div class="t">by you in Calendly</div></div>
+      <div class="ar">→</div><div class="mini res"><div class="n">Showed</div><div class="v">${r.day.shows}</div><div class="t">rebooked calls held</div></div>
+      <div class="ar">=</div><div class="mini bonus"><div class="n">Bonus</div><div class="v">${r.day.bonus}</div><div class="t">$50 per show</div></div>
+    </div>
+    <div class="steps"><span class="sl">Your steps</span>${r.effort.map(([n, v, t, st]) => `<div class="mini ${st === "r" ? "miss" : ""}"><span class="v">${v}</span><span class="n">${({"Resched. asks": "resched. in 15 min", "Day 1 touch": "Day 1 sequence", "Days 2–5": "Days 2–5 on time", "Logging": "logging " + t})[n] || n}</span></div>`).join("")}</div>`
+    : `<div class="strip">${mini(r.effort)}<div class="gap"></div>${mini(r.result.slice(0, 2), "res")}${mini(r.result.slice(2), "bonus")}</div>`}
     ${r.coach && r.coach.length ? `<div class="coach">To tighten up: ${r.coach.map(([who, what]) => `<b>${who}</b> ${what}`).join(" · ")}</div>` : ""}
     ${r.week ? `<div class="wkline"><b>Last week (${r.week.range}):</b> ${r.week.lost} lost calls (${r.week.split}) → you worked ${r.week.worked} <span style="opacity:.8">(${r.week.stl})</span> → <b>${r.week.rebooked}</b> rebooked → <b>${r.week.showed}</b> showed · ${r.week.ahead} still ahead<br>
       <b>Older lost calls + backlog:</b> you worked ${r.week.o_worked} → <b>${r.week.o_rebooked}</b> rebooked → <b>${r.week.o_showed}</b> showed · ${r.week.o_ahead} still ahead
