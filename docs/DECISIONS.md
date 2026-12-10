@@ -2,7 +2,19 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-09 (rev 18). **The newest section is first and overrides anything older below it** (0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-10 (rev 19). **The newest section is first and overrides anything older below it** (00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 00000000000000000. Update Dec 10, 2026 (rev 19): the scorecard in two sections
+
+From Sheila (Dec 10): Gino's daily scorecard is a top section and a bottom section, so he puts his attention where his KPIs are.
+
+- **Top: Call confirmation ("Your KPIs").** The seven tiles, the Monday "Last week's call confirmation" box and the "Reply with why" list. Only call confirmation items are numbered and need his explanation; the "X of 7 hit" pill counts only these.
+- **Bottom: Call recovery ("Bonus · not a KPI"), smaller.** Discretionary work for his bonus. The scored day as one row: lost calls that day (no-shows, cancels, reschedule requests) -> leads he worked (that day's lost calls vs older lost calls + backlog) -> rebooked -> showed = bonus. Worked, rebooked and showed are everything he did that day, whichever day the call was lost (a rebooked call is held days later). Then a small row with his recovery steps.
+- **Recovery items aren't explained.** They leave "Reply with why" and the numbered list in the Slack post, and show on a "To tighten up" list for coaching. On the Reviews tab they stay "Coaching only" (rev 18). This replaces rev 18's "Gino still sees his recovery items and explains them".
+- **Tracker:** the daily recovery record adds `worked_new` (worked leads lost that day, not backlog), so the card can split "worked". Days saved before the first run with it show the total only.
+- Lists on the card (lost-call reasons, not-worked reasons, coaching notes) are stacked bullets.
 
 ---
 

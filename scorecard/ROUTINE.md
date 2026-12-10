@@ -43,11 +43,16 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
    - `SKIP: Gino took <day> off ...` (Dec 3): post nothing, DM no one, and finish with that line.
    - `STALE ...`: this morning's tracker run didn't finish (or is still running). Post nothing to #cc-gino. DM Sheila one line:
      "Gino's scorecard wasn't sent: <the STALE line>. Check this morning's tracker run." Then stop.
-3. **Render**: `node scorecard/render.js $DIR` -> `$DIR/scorecard.png`. Look at it once: the date in the title is the
-   scored day, seven tiles in the Call confirmation row (Follow-ups was added Nov 19), a Call recovery row of four + three tiles
-   (Nov 24; on Mondays also the "Last week's call recovery" box), on Mondays the "Last week's call confirmation" box
-   right under the Call confirmation tiles (Dec 3: worked vs not worked, and the five outcomes adding up to worked), and the number of items in "Reply with why" matches the
-   `to_explain` count from step 2 (recovery items come last and say "Recovery").
+3. **Render**: `node scorecard/render.js $DIR` -> `$DIR/scorecard.png`. Look at it once (two sections, Sheila, Dec 10):
+   - Title date is the scored day; the "X of 7 hit" pill counts call confirmation only.
+   - **Top section, Call confirmation ("Your KPIs")**: seven tiles; on Mondays the "Last week's call confirmation" box
+     (worked vs not worked, the not-worked reasons as bullets, and the five outcomes adding up to worked); the
+     "Reply with why" list, whose count matches `to_explain` from step 2 (call confirmation items only); on Mondays
+     the weekend line.
+   - **Bottom section, Call recovery ("Bonus · not a KPI", smaller, no reply needed)**: the scored day as one row,
+     lost calls (no-shows, cancels, reschedule requests as bullets) -> you worked (that day's lost calls vs older lost
+     calls + backlog) -> rebooked -> showed = bonus; a "Your steps" row; a "To tighten up" bullet list of his recovery
+     items (not numbered, he doesn't explain them); on Mondays two lines for last week's recovery funnels.
 4. **Post** (once only), **as Jay** (Sheila, Dec 3, 2026). The card goes out from Jay DeCristofaro's Slack
    (`U06Q63DTS13`) through Composio's Slack connection (`COMPOSIO_PROXY_EXECUTE`, `toolkit_slug` `slack`; Jay's account
    is the default Slack account there), never through the Slack connector, which posts as Sheila.

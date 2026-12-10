@@ -136,6 +136,9 @@
   .nw li::before { content: "•"; margin-right: 5px; color: #a8a59c; }
   .nw li b { color: var(--ink); font-weight: 600; }
   .coach { font-size: 9.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .coach ul { list-style: none; columns: 2; column-gap: 14px; margin-top: 1px; }
+  .coach li { break-inside: avoid; }
+  .coach li::before { content: "•"; margin-right: 4px; color: #a8a59c; }
   .coach b { color: var(--ink); font-weight: 600; }
   .wkline { font-size: 9.5px; color: var(--muted); margin-top: 5px; padding-top: 5px; border-top: 1px dashed #cbc8bf; line-height: 1.45; }
   .wkline b { color: var(--ink); font-weight: 600; }
@@ -145,7 +148,7 @@
 <body>
 <div id="app"></div>
 <script>
-/* MOCKUP, SAMPLE DATA ONLY (Dec 10). Top section = call confirmation: the "X of 7 hit" pill, the tiles and the
+/* SAMPLE DATA ONLY when opened without window.CARD (render.js sets it from card.json). Layout from Sheila, Dec 10. Top section = call confirmation: the "X of 7 hit" pill, the tiles and the
    "Reply with why" list are call confirmation only. Bottom section = call recovery: smaller, information only,
    recovery items listed for coaching with no reply asked. */
 const DAYS = {
@@ -248,14 +251,14 @@ document.getElementById("app").innerHTML = `
       <div class="mini lost"><div class="n">Lost calls ${d.day.split(",")[0]}</div><div class="v">${r.day.lost}</div>
         <ul><li><b>${r.day.ns}</b> no-showed</li><li><b>${r.day.cxl}</b> cancelled</li><li><b>${r.day.rr}</b> asked to reschedule</li></ul></div>
       <div class="ar">→</div><div class="mini res"><div class="n">You worked</div><div class="v">${r.day.worked}</div>
-        <ul><li><b>${r.day.w_new}</b> from ${d.day.split(",")[0]}'s lost calls</li><li><b>${r.day.w_old}</b> older lost calls + backlog</li></ul></div>
+        ${r.day.w_new == null ? `<div class="t">lost calls you touched</div>` : `<ul><li><b>${r.day.w_new}</b> from ${d.day.split(",")[0]}'s lost calls</li><li><b>${r.day.w_old}</b> older lost calls + backlog</li></ul>`}</div>
       <div class="ar">→</div><div class="mini res"><div class="n">Rebooked</div><div class="v">${r.day.rebooked}</div><div class="t">by you in Calendly</div></div>
       <div class="ar">→</div><div class="mini res"><div class="n">Showed</div><div class="v">${r.day.shows}</div><div class="t">rebooked calls held</div></div>
       <div class="ar">=</div><div class="mini bonus"><div class="n">Bonus</div><div class="v">${r.day.bonus}</div><div class="t">$50 per show</div></div>
     </div>
     <div class="steps"><span class="sl">Your steps</span>${r.effort.map(([n, v, t, st]) => `<div class="mini ${st === "r" ? "miss" : ""}"><span class="v">${v}</span><span class="n">${({"Resched. asks": "resched. in 15 min", "Day 1 touch": "Day 1 sequence", "Days 2–5": "Days 2–5 on time", "Logging": "logging " + t})[n] || n}</span></div>`).join("")}</div>`
     : `<div class="strip">${mini(r.effort)}<div class="gap"></div>${mini(r.result.slice(0, 2), "res")}${mini(r.result.slice(2), "bonus")}</div>`}
-    ${r.coach && r.coach.length ? `<div class="coach">To tighten up: ${r.coach.map(([who, what]) => `<b>${who}</b> ${what}`).join(" · ")}</div>` : ""}
+    ${r.coach && r.coach.length ? `<div class="coach">To tighten up:<ul>${r.coach.map(([who, what]) => `<li><b>${who}</b> ${what}</li>`).join("")}</ul></div>` : ""}
     ${r.week ? `<div class="wkline"><b>Last week (${r.week.range}):</b> ${r.week.lost} lost calls (${r.week.split}) → you worked ${r.week.worked} <span style="opacity:.8">(${r.week.stl})</span> → <b>${r.week.rebooked}</b> rebooked → <b>${r.week.showed}</b> showed · ${r.week.ahead} still ahead<br>
       <b>Older lost calls + backlog:</b> you worked ${r.week.o_worked} → <b>${r.week.o_rebooked}</b> rebooked → <b>${r.week.o_showed}</b> showed · ${r.week.o_ahead} still ahead
       &nbsp;·&nbsp; <span class="bn">Bonus ${r.week.bonus}</span> (${r.week.bonus_note})</div>` : ""}

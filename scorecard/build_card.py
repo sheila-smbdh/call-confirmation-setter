@@ -126,6 +126,14 @@ if rdays or rweek:
            "result": [["Rebooked", str(rd.get("rebooked", 0)), "by you in Calendly", "i"],
                       ["Showed", str(rd.get("shows", 0)), "rebooked earlier", "i"],
                       ["Bonus", f"${rd.get('bonus', 0)}", "from those shows", "i"]]}
+    # Sheila, Dec 10: the scored day as one funnel: lost calls (by kind) -> worked (that day's vs older + backlog)
+    # -> rebooked -> showed = bonus. Worked, rebooked and showed are everything he did that day, whichever day the call
+    # was lost (a rebooked call is held days later). Days saved before Dec 10 have no worked_new: no split shown.
+    lost = rd.get("new_ns", 0) + rd.get("new_cxl", 0) + rd.get("new_rr", 0)
+    wn = rd.get("worked_new")
+    rec["day"] = {"lost": lost, "ns": rd.get("new_ns", 0), "cxl": rd.get("new_cxl", 0), "rr": rd.get("new_rr", 0),
+                  "worked": rd.get("worked", 0), "w_new": wn, "w_old": None if wn is None else rd.get("worked", 0) - wn,
+                  "rebooked": rd.get("rebooked", 0), "shows": rd.get("shows", 0), "bonus": f"${rd.get('bonus', 0)}"}
     def stl(n):
         """Sheila, Dec 4: median speed to lead under "you worked", from landing in recovery to his first call."""
         m = lambda v: f"{v} min" if v < 90 else f"{v / 60:.1f} h"
@@ -138,17 +146,13 @@ if rdays or rweek:
         # Still ahead = rebooked calls not held yet; they are part of rebooked.
         # Sheila, Nov 30: show what the lost calls were. Weeks stored before the split have no counts.
         split = [f"{n[k]} {lab}" for k, lab in (("no_show", "no-shows"), ("cancel", "cancels"), ("resched", "reschedule requests")) if k in n]
-        rows_ = [["Lost last week" + (": " + " · ".join(split) if split else ""),
-                  [[str(n["lost"]), "lost calls"], [str(n["worked"]), "you worked", "", stl(n)], [str(n["rebooked"]), "rebooked"],
-                   [str(n["showed"]), "showed"], [str(n["ahead"]), "still ahead"]]],
-                 ["Older lost calls + backlog",
-                  [["", "", "blank"], [str(o["worked"]), "you worked"], [str(o["rebooked"]), "rebooked"],
-                   [str(o["showed"]), "showed"], [str(o["ahead"]), "still ahead"]]]]
-        rec["funnels"] = {"title": "Last week's call recovery", "bonus": f"${rweek['bonus']}",
-                          "bonus_note": f"{n['showed'] + o['showed']} showed × $50",
-                          "range": f"{date.fromisoformat(rweek['week']).strftime('%a %b')} {date.fromisoformat(rweek['week']).day} – "
-                                   f"{(date.fromisoformat(rweek['week']) + timedelta(days=6)).strftime('%a %b')} {(date.fromisoformat(rweek['week']) + timedelta(days=6)).day}",
-                          "rows": rows_}
+        # Sheila, Dec 10: two short lines at the bottom of the (smaller) call recovery section
+        rec["week"] = {"range": f"{date.fromisoformat(rweek['week']).strftime('%a %b')} {date.fromisoformat(rweek['week']).day} – "
+                                f"{(date.fromisoformat(rweek['week']) + timedelta(days=6)).strftime('%a %b')} {(date.fromisoformat(rweek['week']) + timedelta(days=6)).day}",
+                       "lost": n["lost"], "split": " · ".join(split), "worked": n["worked"], "stl": stl(n),
+                       "rebooked": n["rebooked"], "showed": n["showed"], "ahead": n["ahead"],
+                       "o_worked": o["worked"], "o_rebooked": o["rebooked"], "o_showed": o["showed"], "o_ahead": o["ahead"],
+                       "bonus": f"${rweek['bonus']}", "bonus_note": f"{n['showed'] + o['showed']} showed × $50"}
 
 # ---- Dec 3 (Sheila): Monday card only, last week's call confirmation box (information only) ----
 # The nightly tracker run saves one summary per week in Supabase (source confirm_week; how it's counted is in
@@ -212,8 +216,11 @@ ORDER = [WO, WS, FUP, DB, C545, LOG]
 open_.sort(key=lambda x: (ORDER.index(x["checkpoint"]) if x["checkpoint"] in ORDER else 9, x["lead_name"].lower()))
 name = lambda s: " ".join(w.capitalize() if w.isupper() else w for w in s.split())
 ask = [[name(x["lead_name"]), SEC.get(x["checkpoint"], x["checkpoint"]), what(x)] for x in open_]
-# recovery items come after the confirmation items; their label already says "Recovery ..."
-ask += [[name(x["lead_name"]), x["checkpoint"], x["what_happened"]] for x in sorted(rec_open, key=lambda x: (x["checkpoint"], x["lead_name"].lower()))]
+# Sheila, Dec 10: call recovery items aren't in "Reply with why" (he doesn't explain them). They go on one "To tighten up"
+# line in the call recovery section, for coaching. The Reviews tab marks them "Coaching only" (rev 18).
+if rec is not None:
+    rec["coach"] = [[name(x["lead_name"]), re.sub(r"^Recovery( · |\s+)", "", x["checkpoint"]) + ": " + x["what_happened"]]
+                    for x in sorted(rec_open, key=lambda x: (x["checkpoint"], x["lead_name"].lower()))]
 
 # Header: bookings to confirm, dials and first/last dial (MT) on the scored day.
 ts = [datetime.fromisoformat(x["occurred_at"]).astimezone(MT) for x in dials]
@@ -249,7 +256,8 @@ json.dump(card, open(f"{D}/card.json", "w"), indent=1)
 hit = sum(t[3] == "g" for t in tiles)
 msg = f"<@U0CFPJZQHGQ> your scorecard for {day.strftime('%A, %b ')}{day.day}: {hit} of {len(tiles)} call confirmation targets hit."
 if rec and rd:
-    msg += f" Call recovery: {rd.get('rebooked', 0)} rebooked, {rd.get('shows', 0)} showed (${rd.get('bonus', 0)})."
+    msg += (f" Call recovery (bonus, no reply needed): {rec['day']['lost']} lost, {rd.get('worked', 0)} worked, "
+            f"{rd.get('rebooked', 0)} rebooked, {rd.get('shows', 0)} showed (${rd.get('bonus', 0)}).")
 msg += (f" {len(ask)} item{'s' if len(ask) != 1 else ''} to explain: reply in this thread by noon MT, one line per number."
         if ask else " Nothing to explain. Nice work.")
 # The numbered list goes in the post as text too, so the morning tracker run can match Sheila's and Jay's replies
