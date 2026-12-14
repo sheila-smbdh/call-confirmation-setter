@@ -29,6 +29,7 @@ rec_tasks* (Close searches, see bodies.py), rec_cal.jsonl (Calendly lookups), eo
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from summaries import rec_funnels, stl   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
+import showcheck                          # did the lead show (call-reviewer, look-alike bot names; Sheila, Dec 14)
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -107,6 +108,11 @@ FEV_FROM = TODAY - timedelta(days=3)                 # g_ev covers Gino's lead u
 prev = opt("rec_prev.json", {})
 overrides = opt("rec_overrides.json", {})
 now = datetime.now(timezone.utc)
+# Sheila, Dec 14: call-reviewer's per-call results (eod.calls, RUNBOOK step 3) come first for the rebooked call.
+cr = showcheck.load_cr(D)
+# Sheila, Dec 14: Sheila's or Jay's own word on a recovered show, from the scorecard thread in #cc-gino ("S2 not a
+# show", RUNBOOK step 4b), keyed "<lead_id>|<day the new call was held, ET>". Their word beats every other source.
+show_dec = {k: v for k, v in opt("rec_show_decisions.json", {}).items() if v.get("decision") in ("showed", "not a show")}
 
 g_out = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["user_id"] == GINO and c["direction"] == "outbound" and lo <= p(c["date_created"]) < hi]
 g_in = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["direction"] == "inbound" and c.get("disposition") == "answered"
@@ -165,20 +171,12 @@ def paused(lead, d):
             return (p(t.get("date")) or now).astimezone(ET).date()
     return None
 
+STAFF = {f"{(u.get('first_name') or '').strip()} {(u.get('last_name') or '').strip()}".lower() for u in users.values()} \
+    | {"owen james henderson", "vejohn c heinemann"}
+
 def zoom(m):
-    z = [i for i in (m.get("integrations") or []) if i.get("integration_name") == "zoom"]
-    if not z:
-        return None
-    parts = z[0].get("integration_data", {}).get("participants") or []
-    if not parts:
-        return "Zoom never started"
-    staff = {f"{(u.get('first_name') or '').strip()} {(u.get('last_name') or '').strip()}".lower() for u in users.values()}
-    bots = ("notetaker", "read.ai", "fireflies", "otter", "fathom", "tldv", "fyxer", " bot", "'s cal", "recorder", "assistant", "meeting note")
-    for x in parts:
-        n = (x.get("name") or "").strip()
-        if n and not any(b in n.lower() for b in bots) and n.lower() not in staff:
-            return "Showed (Zoom)"
-    return "No-show (Zoom)"
+    # Sheila, Dec 14: look-alike letters in notetaker names ("Firеflies.аі Notеtakеr") no longer count as the lead.
+    return showcheck.zoom(m, STAFF, ("smbdealhunter.xyz", "smbdealhunter.com", "dylanhelen.com"))
 
 def email_of(lead):
     for c in (info.get(lead, {}).get("contacts") or []):
@@ -274,16 +272,32 @@ for lead, rs in by_lead.items():
                                          "No: " + ("he didn't touch the lead first" if not touched_before else
                                                    "not the round robin" if r["calendar"] != "Closers round robin" else
                                                    "lead booked it from the link" if r["booked_by"] == "Lead (public link)" else "someone else booked it"))
-            # result of the new call
+            # result of the new call (Sheila, Dec 14): the lead counts as showed only if they were on the call.
+            # Order: Sheila's/Jay's word in #cc-gino, call-reviewer (eod.calls), #closer-eod, our own Zoom check.
+            # #closer-eod's "Showed" doesn't stand when the Zoom had nobody but the team and notetakers.
             cd = p(rbm["starts_at"])
+            held = cd.astimezone(ET).date().isoformat()
+            dec = show_dec.get(f"{lead}|{held}")
+            crr = showcheck.cr_result(showcheck.cr_row(cr, lead, rbm["starts_at"]))
+            zr = zoom(rbm)
             if r.get("cal_status") == "canceled" or rbm.get("status") == "canceled":
                 res = "Cancelled or rescheduled"
             elif cd > now:
                 res = "Upcoming"
-            elif f"{cd.astimezone(ET).date().isoformat()}|{lead}" in eod:
-                res = eod[f"{cd.astimezone(ET).date().isoformat()}|{lead}"][0]
-            elif zoom(rbm):
-                res = zoom(rbm)
+            elif dec:
+                res = (f"Showed ({dec.get('by', 'Sheila/Jay')} in #cc-gino)" if dec["decision"] == "showed" else
+                       f"No-show ({dec.get('by', 'Sheila/Jay')} in #cc-gino: {dec.get('summary') or 'not a show'})")
+                r["show_decision_link"] = dec.get("link", "")
+            elif crr:
+                res = crr
+            elif f"{held}|{lead}" in eod:
+                res = eod[f"{held}|{lead}"][0]
+                if res.startswith("Showed") and zr == "No-show (Zoom)":
+                    res = "No-show (Zoom: only the team and notetakers joined; #closer-eod said Showed)"
+                elif res.startswith("Showed"):
+                    res = "Showed (#closer-eod)"
+            elif zr:
+                res = zr
             else:
                 res = (prev.get(r["id"]) or {}).get("result") or "Unknown"
             r["result"] = res

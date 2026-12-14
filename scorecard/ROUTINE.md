@@ -33,8 +33,9 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
 
 1. **Plan**: `python3 -I scorecard/plan.py $TODAY $DIR`.
    - If it prints `SKIP`, stop. Post nothing.
-   - Otherwise it prints seven lines (eight on Mondays), `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
+   - Otherwise it prints eight lines (nine on Mondays), `<file> <url>`. For each, run `curl -s "<url>" -o $DIR/<file>`, copying the URL
      exactly (one request per command; Sheila's Supabase rule). `rec_days.json` and `rec_weeks.json` are call recovery, from Nov 24;
+     `rec_shows.json` (Dec 14) is the recovered calls that showed on the scored day (and the weekend on Mondays);
      `days_off.json` (Dec 3) is the scored day if Gino took it off; on Mondays `cc_week.json` (last, Dec 3) is last week's
      call confirmation summary, which the nightly tracker run saves every night (source `confirm_week`). Each file must be a JSON list; if one holds an
      error object instead, treat it as a failed step (step 5).
@@ -74,6 +75,15 @@ Follow `/root/.claude/CLAUDE.md`. Supabase calls are inline curl only, never fro
 5. **If anything fails** before the post: post nothing to #cc-gino, DM Sheila one line saying which step failed and
    why. If the upload fails partway, read the channel before retrying.
 6. **Finish** with one line: what was posted (day, targets hit, items to explain) or why nothing was.
+
+## Recovered shows in the text (Sheila, Dec 14)
+
+Under the summary, `message.txt` lists each recovered call that showed on the scored day (on Mondays, Friday and the
+weekend), numbered S1, S2 ..., with the day the new call was held, the closer, how the tracker knows it was a show
+(e.g. "Zain's recording: 2 speakers, 37 min") and a "Close profile" link to the lead. A call is listed only once its
+new date has come and gone and it showed, never on the day it was rebooked. Sheila and Jay click in to check each
+one and reply in the thread ("S2 not a show", "S1 showed"); the next morning's tracker run saves their word and takes
+the $50 off a call that wasn't a show (tracker/RUNBOOK.md step 4b). Post the text exactly as build_card.py wrote it.
 
 ## How decisions get back to the tracker
 

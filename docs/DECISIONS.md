@@ -2,7 +2,20 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-10 (rev 19). **The newest section is first and overrides anything older below it** (00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-14 (rev 20). **The newest section is first and overrides anything older below it** (000000000000000000, then 00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 000000000000000000. Update Dec 14, 2026 (rev 20): a recovered call counts only if the lead was on it
+
+From Sheila (Dec 14), after the weekly card showed 6 recovered calls that showed for Dec 6-12 ($300) when only 4 did:
+
+- **Ronnie Patel (Dec 8) and Edward McGraugh (Dec 10) were not shows.** Ronnie's Zoom had only Solomon and his two notetakers, whose names used look-alike Cyrillic letters ("Firеflies.аі Notеtakеr"), so the bot filter counted a notetaker as Ronnie. Edward never joined the Zoom; Solomon reached him by phone afterwards and he didn't remember booking. Solomon's #closer-eod post and call-reviewer both said Showed. Corrected week: **4 showed, $200**. Since Nov 24 these are the only two recovered shows that change (9 to 7).
+- **Edward in call-reviewer:** Sheila's reviewer overrides on Solomon's Dec 10 (eod.override): showed 4 to 3, no-show 1 to 2.
+- **Which source decides a recovered show,** in order: Sheila's or Jay's word in the scorecard thread, call-reviewer (`eod.calls` in the call-reviewer project), the closer's #closer-eod post, our own Zoom check. The lead must have been on the call: a recording with 2+ speakers or a guest on the Zoom. A phone call alone after nobody joined the Zoom is a no-show, whatever call-reviewer or #closer-eod say. A #closer-eod "Showed" doesn't stand when the Zoom had only the team and notetakers.
+- **Notetakers with look-alike letters** never count as a guest, for call confirmation and call recovery (`tracker/pipeline/showcheck.py`). Past call confirmation shows checked against the saved Zoom data: none change.
+- **The daily scorecard lists each recovered show** in its Slack text on the day the new call was held (not when it was rebooked), numbered S1, S2 ..., with how the tracker knows and the lead's Close profile link. Sheila or Jay reply "S2 not a show" (or "S1 showed") in the thread; the next morning's tracker run saves their word (`rec_show_decision`), takes the $50 off, and later runs never overturn it.
+- Not changed: call-reviewer's own rule that an answered phone call makes a call "showed" (23 calls since Nov 1 had 0 Zoom guests). That rule is in the EOD pipeline, not this tracker; whoever owns it decides.
 
 ---
 
