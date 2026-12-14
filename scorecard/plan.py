@@ -52,6 +52,11 @@ reads += [
     ("rec_days.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.recovery_day&record_id=gte.{lastwk0}&record_id=lte.{last}"),
     ("rec_weeks.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.recovery_week&record_id=eq.{lastwk0}"),
 ]
+# Dec 14 (Sheila): the recovered calls that showed on the scored day (and, on Mondays, over the weekend), one line each
+# in the card's text with the lead's Close link, so Sheila and Jay can check each show. Only calls whose new date has
+# come and gone and that showed: show_date is set only then (recovery.py).
+reads.append(("rec_shows.json", f"{BASE}/call_confirm_raw_records?select=payload&source=eq.recovery_row"
+                                f"&payload->>show_date=gte.{day}&payload->>show_date=lte.{last}"))
 # Dec 3: a day Gino took off (his post in #sales-time-off, saved by the morning tracker run) gets no scorecard.
 reads.append(("days_off.json", f"{BASE}/call_confirm_raw_records?select=record_id,payload&source=eq.gino_time_off&record_id=eq.{day}"))
 # Dec 3 (Sheila): Monday card only, last week's call confirmation box. The nightly tracker run saves one summary per

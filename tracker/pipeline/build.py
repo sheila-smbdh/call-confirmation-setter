@@ -87,6 +87,8 @@ already in the tracker.
 import json, sys, glob, os
 from datetime import datetime, timedelta, timezone, date, time
 from zoneinfo import ZoneInfo
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import showcheck   # the shared Zoom/bot check (Sheila, Dec 14)
 
 D = sys.argv[1]
 ET = ZoneInfo("America/New_York")
@@ -217,22 +219,13 @@ for v in resp.values():
     v.sort()
 gino_leads = {c["lead_id"] for c in calls} | {s["lead_id"] for s in sms}
 
-BOTS = ("notetaker", "read.ai", "fireflies", "otter", "fathom", "tldv", "fyxer", " bot", "'s cal", "recorder", "assistant", "meeting note")
+BOTS = showcheck.BOTS
 staff = {f"{(u.get('first_name') or '').strip()} {(u.get('last_name') or '').strip()}".lower() for u in users.values()} | {"owen james henderson", "vejohn c heinemann"}
 STAFF_DOM = ("smbdealhunter.xyz", "smbdealhunter.com", "dylanhelen.com")
 
 def zoom(m):
-    z = [i for i in (m.get("integrations") or []) if i.get("integration_name") == "zoom"]
-    if not z:
-        return None
-    parts = z[0].get("integration_data", {}).get("participants") or []
-    if not parts:
-        return "Zoom never started"
-    for x in parts:
-        n = (x.get("name") or "").strip()
-        if n and not any(b in n.lower() for b in BOTS) and n.lower() not in staff:
-            return "Showed (Zoom)"
-    return "No-show (Zoom)"
+    # Sheila, Dec 14: notetakers spelled with look-alike letters ("Firеflies.аі Notеtakеr") no longer count as the lead.
+    return showcheck.zoom(m, staff, STAFF_DOM)
 
 def status_at(lead, t):
     ch = status_changes.get(lead, [])

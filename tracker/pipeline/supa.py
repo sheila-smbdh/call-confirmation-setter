@@ -132,6 +132,11 @@ p = os.path.join(DIR, "days_off.json")   # Dec 3: days Gino took off (#sales-tim
 if os.path.exists(p):
     for k, v in load(p).items():
         add("gino_time_off", k, dict(v, date=k), None, k)
+p = os.path.join(DIR, "rec_show_decisions.json")   # Dec 14: Sheila's/Jay's word on recovered shows; the next run reads these back
+if os.path.exists(p):
+    for k, v in load(p).items():
+        lead, held = k.split("|")[:2]   # "<lead>|<held day>" (show) or "<lead>|<held day>|credit" (Gino's recovery or not)
+        add("rec_show_decision", k, dict(v, key=k, lead_id=lead, held=held), lead, held)
 p = os.path.join(DIR, "text_confirms.json")
 if os.path.exists(p):
     for k, v in load(p).items():

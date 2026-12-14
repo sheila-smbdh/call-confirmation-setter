@@ -29,6 +29,7 @@ rec_tasks* (Close searches, see bodies.py), rec_cal.jsonl (Calendly lookups), eo
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from summaries import rec_funnels, stl   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
+import showcheck                          # did the lead show (call-reviewer, look-alike bot names; Sheila, Dec 14)
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -107,6 +108,13 @@ FEV_FROM = TODAY - timedelta(days=3)                 # g_ev covers Gino's lead u
 prev = opt("rec_prev.json", {})
 overrides = opt("rec_overrides.json", {})
 now = datetime.now(timezone.utc)
+# Sheila, Dec 14: call-reviewer's per-call results (eod.calls, RUNBOOK step 3) come first for the rebooked call.
+cr = showcheck.load_cr(D)
+# Sheila, Dec 14: Sheila's or Jay's own word on a recovered show, from the scorecard thread in #cc-gino ("S2 not a
+# show", RUNBOOK step 4b), keyed "<lead_id>|<day the new call was held, ET>". Their word beats every other source.
+# They can also say a recovered call wasn't Gino's doing ("S2 not his recovery"): no credit and no $50, whatever Calendly says.
+show_dec = {k: v for k, v in opt("rec_show_decisions.json", {}).items()
+            if v.get("decision") in ("showed", "not a show", "not his recovery", "his recovery")}
 
 g_out = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["user_id"] == GINO and c["direction"] == "outbound" and lo <= p(c["date_created"]) < hi]
 g_in = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["direction"] == "inbound" and c.get("disposition") == "answered"
@@ -165,20 +173,12 @@ def paused(lead, d):
             return (p(t.get("date")) or now).astimezone(ET).date()
     return None
 
+STAFF = {f"{(u.get('first_name') or '').strip()} {(u.get('last_name') or '').strip()}".lower() for u in users.values()} \
+    | {"owen james henderson", "vejohn c heinemann"}
+
 def zoom(m):
-    z = [i for i in (m.get("integrations") or []) if i.get("integration_name") == "zoom"]
-    if not z:
-        return None
-    parts = z[0].get("integration_data", {}).get("participants") or []
-    if not parts:
-        return "Zoom never started"
-    staff = {f"{(u.get('first_name') or '').strip()} {(u.get('last_name') or '').strip()}".lower() for u in users.values()}
-    bots = ("notetaker", "read.ai", "fireflies", "otter", "fathom", "tldv", "fyxer", " bot", "'s cal", "recorder", "assistant", "meeting note")
-    for x in parts:
-        n = (x.get("name") or "").strip()
-        if n and not any(b in n.lower() for b in bots) and n.lower() not in staff:
-            return "Showed (Zoom)"
-    return "No-show (Zoom)"
+    # Sheila, Dec 14: look-alike letters in notetaker names ("Firеflies.аі Notеtakеr") no longer count as the lead.
+    return showcheck.zoom(m, STAFF, ("smbdealhunter.xyz", "smbdealhunter.com", "dylanhelen.com"))
 
 def email_of(lead):
     for c in (info.get(lead, {}).get("contacts") or []):
@@ -274,19 +274,35 @@ for lead, rs in by_lead.items():
                                          "No: " + ("he didn't touch the lead first" if not touched_before else
                                                    "not the round robin" if r["calendar"] != "Closers round robin" else
                                                    "lead booked it from the link" if r["booked_by"] == "Lead (public link)" else "someone else booked it"))
-            # result of the new call
+            # result of the new call (Sheila, Dec 14): one clean-cut rule (showcheck.rebook_result). The lead joined the
+            # Zoom = showed. Didn't join = no-show, unless an answered phone call with them around the call time ran over
+            # 12 minutes. Sheila's or Jay's word in #cc-gino beats everything.
             cd = p(rbm["starts_at"])
+            held = cd.astimezone(ET).date().isoformat()
+            dec = show_dec.get(f"{lead}|{held}")
+            phone = [c.get("duration") or 0 for c in calls if c["lead_id"] == lead and c.get("user_id") != GINO
+                     and c.get("disposition") == "answered" and cd - timedelta(minutes=30) <= p(c["date_created"]) <= cd + timedelta(hours=3)]
             if r.get("cal_status") == "canceled" or rbm.get("status") == "canceled":
                 res = "Cancelled or rescheduled"
             elif cd > now:
                 res = "Upcoming"
-            elif f"{cd.astimezone(ET).date().isoformat()}|{lead}" in eod:
-                res = eod[f"{cd.astimezone(ET).date().isoformat()}|{lead}"][0]
-            elif zoom(rbm):
-                res = zoom(rbm)
+            elif dec and dec["decision"] in ("showed", "not a show"):
+                res = (f"Showed ({dec.get('by', 'Sheila/Jay')} in #cc-gino)" if dec["decision"] == "showed" else
+                       f"No-show ({dec.get('by', 'Sheila/Jay')} in #cc-gino: {dec.get('summary') or 'not a show'})")
+                r["show_decision_link"] = dec.get("link", "")
             else:
-                res = (prev.get(r["id"]) or {}).get("result") or "Unknown"
+                res = showcheck.rebook_result(showcheck.cr_row(cr, lead, rbm["starts_at"]),
+                                              (eod.get(f"{held}|{lead}") or [None])[0], zoom(rbm), phone) \
+                    or (prev.get(r["id"]) or {}).get("result") or "Unknown"
             r["result"] = res
+            # Sheila, Dec 14: Sheila's or Jay's word on whether it was Gino's recovery beats the Calendly credit check.
+            cdec = show_dec.get(f"{lead}|{held}|credit")
+            if cdec and cdec["decision"] == "not his recovery":
+                r["credit"] = f"No: {cdec.get('by', 'Sheila/Jay')} in #cc-gino: {cdec.get('summary') or 'not his recovery'}"
+                r["credit_decision_link"] = cdec.get("link", "")
+            elif cdec and cdec["decision"] == "his recovery":
+                r["credit"] = "Yes"
+                r["credit_decision_link"] = cdec.get("link", "")
             # logging: a Call Confirmation Specialist activity when he rebooks
             if r["booked_by"] == "Gino":
                 a = [x for x in acts if x["lead_id"] == lead and start <= p(x["date_created"]) <= end_t + timedelta(days=1)]

@@ -266,5 +266,32 @@ if ask:
     msg += "\n" + "\n".join(f"{i}. {a[0]} · {a[1]} · {a[2]}" for i, a in enumerate(ask, 1))
     msg += ("\n_Sheila / Jay: reply by number, e.g. `3, 5 excused - reason` or `7 miss`. "
             "The next morning's tracker run fills the Reviews tab from your replies._")
+# Dec 14 (Sheila): the recovered calls that showed, listed by name with the lead's Close link, so Sheila and Jay can
+# click in and check each one. Only on the day the new call was held (never when it is first rebooked). Numbered S1,
+# S2 ... so a reply like "S2 not a show" or "S2 not his recovery" can't be mistaken for a call confirmation item; the
+# next morning's tracker run reads those replies (RUNBOOK step 4b) and takes the $50 off.
+try:
+    shows = [x["payload"] for x in ld("rec_shows.json") if isinstance(x, dict) and x.get("payload")]
+except (FileNotFoundError, ValueError, TypeError):
+    shows = []
+shows = sorted((x for x in shows if x.get("show_date") and x.get("bonus")),
+               key=lambda x: (x.get("new_call") or "", x.get("lead_name") or ""))
+
+
+def how(res):
+    """How the tracker knows it was a show: the source in the result's brackets, e.g. "Zain's recording: 2 speakers, 37 min"."""
+    m = re.search(r"\((.*)\)\s*$", res or "")
+    t = m.group(1) if m else (res or "")
+    return re.sub(r"^call-reviewer:\s*", "", t) or "tracker"
+
+
+if shows:
+    msg += ("\nRecovered calls that showed (Sheila / Jay: check each; reply `S2 not a show` if they didn't show, "
+            "or `S2 not his recovery` if it wasn't Gino's doing):")
+    for i, x in enumerate(shows, 1):
+        held = date.fromisoformat(x["show_date"])
+        msg += (f"\nS{i}. {x.get('lead_name') or x.get('lead_id')} · held {held.strftime('%a %b ')}{held.day}"
+                f"{' with ' + x['new_call_closer'] if x.get('new_call_closer') else ''} · {how(x.get('result'))}"
+                f" · <https://app.close.com/lead/{x['lead_id']}/|Close profile>")
 open(f"{D}/message.txt", "w").write(msg)
-print("OK", json.dumps({"day": plan["day"], "hit": hit, "to_explain": len(ask), "dials": len(day_ts)}))
+print("OK", json.dumps({"day": plan["day"], "hit": hit, "to_explain": len(ask), "dials": len(day_ts), "shows_listed": len(shows)}))

@@ -2,7 +2,21 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-10 (rev 19). **The newest section is first and overrides anything older below it** (00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-14 (rev 20). **The newest section is first and overrides anything older below it** (000000000000000000, then 00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 000000000000000000. Update Dec 14, 2026 (rev 20): a recovered call counts only if the lead was on it
+
+From Sheila (Dec 14), after the weekly card showed 6 recovered calls that showed for Dec 6-12 ($300) when only 4 did:
+
+- **Ronnie Patel (Dec 8) and Edward McGraugh (Dec 10) were not shows.** Ronnie's Zoom had only Solomon and his two notetakers, whose names used look-alike Cyrillic letters ("Firеflies.аі Notеtakеr"), so the bot filter counted a notetaker as Ronnie. Edward never joined the Zoom; Solomon reached him by phone afterwards and he didn't remember booking. Solomon's #closer-eod post and call-reviewer both said Showed. Corrected week: **4 showed, $200**. Since Nov 24 these are the only two recovered shows that change (9 to 7).
+- **Edward in call-reviewer:** Sheila's reviewer overrides on Solomon's Dec 10 (eod.override): showed 4 to 3, no-show 1 to 2.
+- **The rule for a call Gino rebooked (clean-cut):** the lead joined the Zoom (a guest on it, or a recording with 2+ speakers) = showed. They didn't join = no-show, even if the closer chased them by phone, unless an answered phone call with them around the call time ran **over 12 minutes**; that counts as a show. This holds whatever call-reviewer or #closer-eod say. Only when there's no Zoom data at all does the closer's word decide. Sheila's or Jay's word in the scorecard thread beats all of it.
+- **Kevin James (Dec 9, Harry Whyte, 8 min phone call):** a no-show in the tracker (the tracker already had him as one; no bonus paid). call-reviewer keeps him as showed: he tried to join and had technical trouble, so Sheila doesn't want call-reviewer changed. Under the 12-minute rule none of Gino's 17 rebooks change beyond Ronnie and Edward: 7 showed in all.
+- **Notetakers with look-alike letters** never count as a guest, for call confirmation and call recovery (`tracker/pipeline/showcheck.py`). Past call confirmation shows checked against the saved Zoom data: none change.
+- **The daily scorecard lists each recovered show** in its Slack text on the day the new call was held (not when it was rebooked), numbered S1, S2 ..., with how the tracker knows and the lead's Close profile link. Sheila or Jay reply "S2 not a show" (or "S1 showed"), and "S2 not his recovery" when it wasn't Gino's doing (or "S2 his recovery"), in the thread; the next morning's tracker run saves their word (`rec_show_decision`), takes the $50 off where it no longer counts, and later runs never overturn it. This human check is how the tracker's categorization gets corrected over time.
+- Not changed: call-reviewer's own categorization. It counts an answered phone call as "showed"; the tracker applies the 12-minute rule on top, only for Gino's rebooks.
 
 ---
 
