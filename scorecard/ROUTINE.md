@@ -82,8 +82,9 @@ Under the summary, `message.txt` lists each recovered call that showed on the sc
 weekend), numbered S1, S2 ..., with the day the new call was held, the closer, how the tracker knows it was a show
 (e.g. "Zain's recording: 2 speakers, 37 min") and a "Close profile" link to the lead. A call is listed only once its
 new date has come and gone and it showed, never on the day it was rebooked. Sheila and Jay click in to check each
-one and reply in the thread ("S2 not a show", "S1 showed"); the next morning's tracker run saves their word and takes
-the $50 off a call that wasn't a show (tracker/RUNBOOK.md step 4b). Post the text exactly as build_card.py wrote it.
+one and reply in the thread ("S2 not a show", "S1 showed", "S2 not his recovery" when it wasn't Gino's doing); the
+next morning's tracker run saves their word and takes the $50 off a call that no longer counts (tracker/RUNBOOK.md
+step 4b). Post the text exactly as build_card.py wrote it.
 
 ## How decisions get back to the tracker
 

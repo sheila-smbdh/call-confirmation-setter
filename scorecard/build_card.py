@@ -268,8 +268,8 @@ if ask:
             "The next morning's tracker run fills the Reviews tab from your replies._")
 # Dec 14 (Sheila): the recovered calls that showed, listed by name with the lead's Close link, so Sheila and Jay can
 # click in and check each one. Only on the day the new call was held (never when it is first rebooked). Numbered S1,
-# S2 ... so a reply like "S2 not a show" can't be mistaken for a call confirmation item; the next morning's tracker run
-# reads those replies (RUNBOOK step 4b) and takes the $50 off.
+# S2 ... so a reply like "S2 not a show" or "S2 not his recovery" can't be mistaken for a call confirmation item; the
+# next morning's tracker run reads those replies (RUNBOOK step 4b) and takes the $50 off.
 try:
     shows = [x["payload"] for x in ld("rec_shows.json") if isinstance(x, dict) and x.get("payload")]
 except (FileNotFoundError, ValueError, TypeError):
@@ -286,7 +286,8 @@ def how(res):
 
 
 if shows:
-    msg += "\nRecovered calls that showed (Sheila / Jay: check each, and reply `S2 not a show` if one wasn't):"
+    msg += ("\nRecovered calls that showed (Sheila / Jay: check each; reply `S2 not a show` if they didn't show, "
+            "or `S2 not his recovery` if it wasn't Gino's doing):")
     for i, x in enumerate(shows, 1):
         held = date.fromisoformat(x["show_date"])
         msg += (f"\nS{i}. {x.get('lead_name') or x.get('lead_id')} · held {held.strftime('%a %b ')}{held.day}"

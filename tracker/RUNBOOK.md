@@ -212,18 +212,21 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - **Recovered shows** (Sheila, Dec 14): the scorecard's text lists each recovered call that showed on the scored
      day as `S1.`, `S2.` ..., each with the lead's Close link (`https://app.close.com/lead/<lead_id>/`) and the day the
      new call was held. Sheila or Jay reply in the card's thread when one wasn't a real show ("S2 not a show", "S1 no
-     show - only Solomon on the Zoom", "Nick Russo didn't show") or to confirm one ("S1 showed", "S1 confirmed").
+     show - only Solomon on the Zoom", "Nick Russo didn't show") or to confirm one ("S1 showed", "S1 confirmed"), and
+     when it wasn't Gino's doing ("S2 not his recovery", "the closer rebooked this one") or was ("S2 his recovery").
      - First load the decisions already saved (one curl):
        `curl -s "https://suoblmuvrmyfmuvlhqce.supabase.co/rest/v1/call_confirm_raw_records?source=eq.rec_show_decision&select=record_id,payload&limit=5000" -o $DIR/rec_show_decisions_prev.json`
      - Write `$DIR/rec_show_decisions.json`: start from the prev file (`{record_id: payload}`), then add or replace one
        entry per S item Sheila (`U0BM6J8KM32`) or Jay (`U06Q63DTS13`) decided, keyed `"<lead_id>|<held day,
        YYYY-MM-DD>"` (lead_id from the item's Close link, held day from the item line):
-       `{"decision": "not a show" | "showed", "by": "Sheila" | "Jay", "summary": "<their words, one line>",
+       `{"decision": "not a show" | "showed" | "not his recovery" | "his recovery", "by": "Sheila" | "Jay", "summary": "<their words, one line>",
        "ts": "<reply ts>", "link": "<link to the reply>"}`. Only their own words count (never Gino's, never the card
        itself). If they disagree, the later reply wins; if it's unclear, leave the item out and list it in the run
        summary. A later run never drops a saved decision.
      - recovery.py reads it (step 8): "not a show" takes the $50 off and the call leaves the "showed" count; "showed"
-       keeps it whatever the other sources say. supa.py saves it back (source `rec_show_decision`, step 12).
+       keeps it whatever the other sources say; "not his recovery" removes Gino's credit (and the $50); "his recovery"
+       gives it. One lead can have one show decision and one credit decision: keep the newest of each (key them
+       `"<lead_id>|<held day>"` for the show and `"<lead_id>|<held day>|credit"` for the credit). supa.py saves it back (source `rec_show_decision`, step 12).
 
 5. **Scope and invitees**
    - `python3 -I $P/scope.py $DIR $TODAY` -> `scope.json`, `need_invitees.txt`.
@@ -344,8 +347,9 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      `rec_reviews.json`, `need_rec_cal.txt`.
      - Whether a rebooked call showed (Sheila, Dec 14): Sheila's or Jay's word (`rec_show_decisions.json`, step 4b),
        then call-reviewer (`cr_calls.json`, step 3), then #closer-eod, then the Zoom. The lead must have been on the
-       call: a recording with 2+ speakers or a guest on the Zoom. A phone call alone after nobody joined the Zoom is a
-       no-show, even when call-reviewer or #closer-eod says Showed. Notetakers with look-alike letters in their names
+       call: a recording with 2+ speakers or a guest on the Zoom. If they didn't join, it's a no-show unless an
+       answered phone call with them around the call time ran over 12 minutes, even when call-reviewer or #closer-eod
+       says Showed (call-reviewer itself is left as it is). Notetakers with look-alike letters in their names
        never count as the lead (`showcheck.py`).
      - For each line of `need_rec_cal.txt` (`<lead_id>\t<email>\t<from>`; a subagent is fine, the results are long):
        `mcp__Calendly__meetings-list_events` with the organization, `invitee_email` = the email, `min_start_time` = from.
@@ -470,7 +474,7 @@ The tracker applies [`docs/SOP.md`](../docs/SOP.md) and [`docs/DECISIONS.md`](..
   saved run files.
 - Show results for call confirmation come from #closer-eod first, then Zoom attendance. For calls Gino rebooked
   (call recovery, Sheila, Dec 14) they come from Sheila's/Jay's word in #cc-gino, then call-reviewer (eod.calls), then
-  #closer-eod, then Zoom, and the lead must have been on the call. The EOD Tracker sheet, Sales Tracker and 2M tracker
+  #closer-eod, then Zoom: the lead joined the Zoom, or a phone call with them ran over 12 minutes. The EOD Tracker sheet, Sales Tracker and 2M tracker
   aren't checked yet.
 - "In his queue" (Sheila, Dec 4) is settled when the call is booked: build.py adds every #call-confirmation alert and
   status change earlier runs saved in Supabase (steps 4 and 6), uses the lead the booking's own alert names when there

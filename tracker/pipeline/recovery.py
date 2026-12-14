@@ -112,7 +112,9 @@ now = datetime.now(timezone.utc)
 cr = showcheck.load_cr(D)
 # Sheila, Dec 14: Sheila's or Jay's own word on a recovered show, from the scorecard thread in #cc-gino ("S2 not a
 # show", RUNBOOK step 4b), keyed "<lead_id>|<day the new call was held, ET>". Their word beats every other source.
-show_dec = {k: v for k, v in opt("rec_show_decisions.json", {}).items() if v.get("decision") in ("showed", "not a show")}
+# They can also say a recovered call wasn't Gino's doing ("S2 not his recovery"): no credit and no $50, whatever Calendly says.
+show_dec = {k: v for k, v in opt("rec_show_decisions.json", {}).items()
+            if v.get("decision") in ("showed", "not a show", "not his recovery", "his recovery")}
 
 g_out = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["user_id"] == GINO and c["direction"] == "outbound" and lo <= p(c["date_created"]) < hi]
 g_in = lambda lead, lo, hi: [c for c in calls if c["lead_id"] == lead and c["direction"] == "inbound" and c.get("disposition") == "answered"
@@ -272,35 +274,35 @@ for lead, rs in by_lead.items():
                                          "No: " + ("he didn't touch the lead first" if not touched_before else
                                                    "not the round robin" if r["calendar"] != "Closers round robin" else
                                                    "lead booked it from the link" if r["booked_by"] == "Lead (public link)" else "someone else booked it"))
-            # result of the new call (Sheila, Dec 14): the lead counts as showed only if they were on the call.
-            # Order: Sheila's/Jay's word in #cc-gino, call-reviewer (eod.calls), #closer-eod, our own Zoom check.
-            # #closer-eod's "Showed" doesn't stand when the Zoom had nobody but the team and notetakers.
+            # result of the new call (Sheila, Dec 14): one clean-cut rule (showcheck.rebook_result). The lead joined the
+            # Zoom = showed. Didn't join = no-show, unless an answered phone call with them around the call time ran over
+            # 12 minutes. Sheila's or Jay's word in #cc-gino beats everything.
             cd = p(rbm["starts_at"])
             held = cd.astimezone(ET).date().isoformat()
             dec = show_dec.get(f"{lead}|{held}")
-            crr = showcheck.cr_result(showcheck.cr_row(cr, lead, rbm["starts_at"]))
-            zr = zoom(rbm)
+            phone = [c.get("duration") or 0 for c in calls if c["lead_id"] == lead and c.get("user_id") != GINO
+                     and c.get("disposition") == "answered" and cd - timedelta(minutes=30) <= p(c["date_created"]) <= cd + timedelta(hours=3)]
             if r.get("cal_status") == "canceled" or rbm.get("status") == "canceled":
                 res = "Cancelled or rescheduled"
             elif cd > now:
                 res = "Upcoming"
-            elif dec:
+            elif dec and dec["decision"] in ("showed", "not a show"):
                 res = (f"Showed ({dec.get('by', 'Sheila/Jay')} in #cc-gino)" if dec["decision"] == "showed" else
                        f"No-show ({dec.get('by', 'Sheila/Jay')} in #cc-gino: {dec.get('summary') or 'not a show'})")
                 r["show_decision_link"] = dec.get("link", "")
-            elif crr:
-                res = crr
-            elif f"{held}|{lead}" in eod:
-                res = eod[f"{held}|{lead}"][0]
-                if res.startswith("Showed") and zr == "No-show (Zoom)":
-                    res = "No-show (Zoom: only the team and notetakers joined; #closer-eod said Showed)"
-                elif res.startswith("Showed"):
-                    res = "Showed (#closer-eod)"
-            elif zr:
-                res = zr
             else:
-                res = (prev.get(r["id"]) or {}).get("result") or "Unknown"
+                res = showcheck.rebook_result(showcheck.cr_row(cr, lead, rbm["starts_at"]),
+                                              (eod.get(f"{held}|{lead}") or [None])[0], zoom(rbm), phone) \
+                    or (prev.get(r["id"]) or {}).get("result") or "Unknown"
             r["result"] = res
+            # Sheila, Dec 14: Sheila's or Jay's word on whether it was Gino's recovery beats the Calendly credit check.
+            cdec = show_dec.get(f"{lead}|{held}|credit")
+            if cdec and cdec["decision"] == "not his recovery":
+                r["credit"] = f"No: {cdec.get('by', 'Sheila/Jay')} in #cc-gino: {cdec.get('summary') or 'not his recovery'}"
+                r["credit_decision_link"] = cdec.get("link", "")
+            elif cdec and cdec["decision"] == "his recovery":
+                r["credit"] = "Yes"
+                r["credit_decision_link"] = cdec.get("link", "")
             # logging: a Call Confirmation Specialist activity when he rebooks
             if r["booked_by"] == "Gino":
                 a = [x for x in acts if x["lead_id"] == lead and start <= p(x["date_created"]) <= end_t + timedelta(days=1)]

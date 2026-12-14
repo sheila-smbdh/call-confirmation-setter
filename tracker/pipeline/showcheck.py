@@ -5,15 +5,16 @@ Sheila, Dec 14, 2026 (Gino's Dec 6-12 recoveries were overcounted, 6 shows inste
   with look-alike Cyrillic letters ("Firеflies.аі Notеtakеr"), so the bot filter missed them and counted a bot as the
   lead. fold() turns look-alike letters back into plain Latin before the bot check, and a name that still mixes Latin
   with another alphabet is treated as a bot.
-- Edward McGraugh (Dec 10): nobody joined the Zoom; Solomon phoned him afterwards and he didn't remember booking.
-  #closer-eod and call-reviewer (eod.calls, held_from "phone") both said Showed. For a call Gino rebooked, a lead
-  counts as showed only if they were on the call: the recording has 2+ speakers or a guest joined the Zoom. A phone
-  call alone, after nobody joined the Zoom, is a no-show.
+- Edward McGraugh (Dec 10): nobody joined the Zoom; Solomon phoned him afterwards (6 min) and he didn't remember
+  booking. #closer-eod and call-reviewer (eod.calls, held_from "phone") both said Showed. For a call Gino rebooked:
+  the lead joined the Zoom = showed; didn't join = no-show, unless a phone call with them ran over 12 minutes
+  (rebook_result). call-reviewer's own categorization is left as it is (Kevin James, Dec 9: he tried to join and had
+  technical trouble, so call-reviewer keeps him as showed; the tracker counts him as a no-show).
 - call-reviewer (Supabase project rcpzrxuhzacakrlglxuv, eod.calls) is the first source: it already weighs the
   recording, the Zoom, the closer's form and the closer's own corrections. #closer-eod and our own Zoom check are the
   fallback when call-reviewer has no row for the call.
 """
-import json, os, unicodedata
+import json, os, re, unicodedata
 from datetime import datetime
 
 # Look-alike letters from other alphabets that render like Latin ones (Cyrillic, Greek, a few others).
@@ -122,28 +123,53 @@ def cr_row(cr, lead, starts_at):
     return None
 
 
-def cr_result(r):
-    """call-reviewer row -> a result string for a call Gino rebooked (Sheila, Dec 14), or None if it doesn't say.
+PHONE_SHOW_SEC = 12 * 60   # Sheila, Dec 14: a phone call with the lead longer than 12 minutes counts as a show
 
-    Showed only if the lead was on the call: the recording has 2+ speakers, or a guest joined the Zoom. A phone call
-    alone after nobody joined the Zoom is a no-show. Other "showed" rows (the closer's form, no recording or Zoom data)
-    are kept, with where they came from, so Sheila and Jay can check them from the scorecard's list.
+
+def cr_phone_sec(r):
+    """The answered phone call call-reviewer used ("answered phone call of 359s"), in seconds, or 0."""
+    m = re.search(r"answered phone call of (\d+)s", (r or {}).get("why") or "")
+    return int(m.group(1)) if m else 0
+
+
+def rebook_result(cr, eod_res=None, zoom_res=None, phone_sec=()):
+    """Did the lead show for a call Gino rebooked? (Sheila, Dec 14, 2026.) One clean-cut rule:
+
+    - The lead joined the call: call-reviewer's recording has 2+ speakers or a guest joined the Zoom, or our own Zoom
+      check found a guest. -> Showed.
+    - They didn't join, and the closer (or anyone) had an answered phone call with them around the call time longer than
+      12 minutes (phone_sec: those calls' lengths in seconds, plus the one call-reviewer used). -> Showed.
+    - They didn't join and no phone call ran over 12 minutes: chasing them by phone doesn't make it a show. -> No-show,
+      whatever call-reviewer or #closer-eod say (Edward McGraugh, Dec 10, 6 min; Kevin James, Dec 9, 8 min).
+    - Cancelled or rescheduled before the call: "Cancelled or rescheduled".
+    - Only when there's no Zoom data at all (we can't tell whether they joined) do the closer's own words decide
+      (call-reviewer's outcome, then #closer-eod).
+    Returns None when no source says anything (the caller keeps the earlier run's result).
     """
-    if not r:
-        return None
-    o = (r.get("outcome") or "").lower()
-    why = (r.get("why") or "").strip()
-    if o == "showed":
-        sp, zg = r.get("recording_speakers") or 0, r.get("zoom_guests") or 0
-        if sp >= 2:
-            return f"Showed (call-reviewer: {why or f'recording, {sp} speakers'})"
-        if zg >= 1:
-            return f"Showed (call-reviewer: {zg} guest{'s' if zg > 1 else ''} on the Zoom)"
-        if r.get("held_from") == "phone":
-            return "No-show (call-reviewer said showed from a phone call only; nobody joined the Zoom)"
-        return f"Showed (call-reviewer: {r.get('held_from') or 'closer'}{': ' + why if why else ''})"
-    if o == "no_show":
-        return f"No-show (call-reviewer{': ' + why if why else ''})"
+    o = ((cr or {}).get("outcome") or "").lower()
     if o.startswith("cancel") or o.startswith("resched"):
         return "Cancelled or rescheduled"
+    sp, zg = (cr or {}).get("recording_speakers") or 0, (cr or {}).get("zoom_guests") or 0
+    why = ((cr or {}).get("why") or "").strip()
+    if sp >= 2 or zg >= 1:
+        return f"Showed (call-reviewer: {why or 'the lead joined the Zoom'})"
+    if zoom_res == "Showed (Zoom)":
+        return "Showed (Zoom: the lead joined)"
+    best = max([int(x or 0) for x in phone_sec] + [cr_phone_sec(cr)])
+    mins = f"{best / 60:.0f} min" if best >= 60 else "under 1 min"
+    if best > PHONE_SHOW_SEC:
+        return f"Showed (didn't join the Zoom; phone call with the closer, {mins})"
+    zoom_known = (cr is not None and (cr.get("zoom_minutes") is not None or cr.get("recording_speakers") is not None)) \
+        or zoom_res in ("No-show (Zoom)", "Zoom never started")
+    if zoom_known:
+        return "No-show (didn't join the Zoom" + (f"; phone call only {mins}, under 12" if best else "") + ")"
+    # No Zoom data: go by the closer, but a short phone call alone is still not a show.
+    if o == "showed" and (cr or {}).get("held_from") != "phone":
+        return f"Showed (call-reviewer: {(cr or {}).get('held_from') or 'closer'}{': ' + why if why else ''}; no Zoom data)"
+    if o in ("showed", "no_show"):
+        return "No-show (call-reviewer" + (f": {why}" if why and o == "no_show" else ": phone call only, under 12 min") + ")"
+    if eod_res:
+        if eod_res.startswith("Showed"):
+            return "Showed (#closer-eod; no Zoom data)"
+        return eod_res
     return None
