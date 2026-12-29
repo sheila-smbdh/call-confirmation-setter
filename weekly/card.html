@@ -40,6 +40,8 @@
   .nw li.ok b { color:var(--g); } .nw li.miss b { color:var(--r); }
   .nw li.wait::before { background:#d4a017; } .nw li.wait b { color:#b8860b; }
   .nw li span { color:var(--muted); font-size:10.5px; }
+  .nw li.own::before { background:var(--b); } .nw li.own b { color:var(--b); }
+  .nw li em { font-style:normal; font-weight:700; font-size:10.5px; color:var(--ink); }
   .nq { margin:-3px 0 8px; } .nq li { font-size:10.5px; }
   .note { font-size:9.5px; color:var(--muted); margin-top:6px; }
 
@@ -63,7 +65,7 @@ const SAMPLE = {
   range: "Mon Nov 23 – Sun Nov 29", asof: "Data through Wed, Dec 2 · tracker run Dec 3, 5:41am ET",
   cc: { scheduled: 135, in_queue: 125, not_in_queue_closer: 6, not_in_queue_gino: 4, not_in_queue_gap: 0, worked: 74, not_worked: 47, accepted_at_booking: 28, before_shift: 14, not_reached: 5,
         outcomes: { confirmed: 33, you_cancelled: 8, they_cancelled: 10, no_response_kept: 14, missed_cancel: 1 } },
-  rec: { new: { lost: 52, no_show: 26, cancel: 12, resched: 14, worked: 11, rebooked: 1, showed: 0, ahead: 0,
+  rec: { new: { source: "call-reviewer", lost: 98, no_show: 42, cancel: 42, resched: 14, reached: 63, never_reached: 35, causes: { cancel_noform: 20, cancel_form: 8, no_form: 2, sales_form: 4, gino: 1 }, worked: 11, rebooked: 1, showed: 0, ahead: 0,
                 stl_in_n: 10, stl_in_median: 30, stl_out_n: 1, stl_out_median: 378 },
          older: { worked: 15, rebooked: 0, showed: 0, ahead: 0 }, bonus: 0 }
 };
@@ -87,6 +89,21 @@ const stl = x => { const p = [["in", "in shift"], ["out", "outside"]].filter(([k
   .map(([k, lab]) => `${mins(x[`stl_${k}_median`])} ${lab} (${x[`stl_${k}_n`]})`); return p.length ? "median to 1st call: " + p.join(" · ") : ""; };
 const split = [[n.no_show, "no-shows"], [n.cancel, "cancels"], [n.resched, "reschedule requests"]].filter(x => x[0] != null).map(x => x.join(" ")).join(" · ");
 
+/* Sheila, Dec 29: why they never reached his list, and whose step it was (tracker lost.py CAUSES). Red = the automations,
+   amber = the closer, blue = Gino, green = nobody's miss */
+const WHY = [["cancel_noform", "miss", "Automations (Sheila/Jay)", "cancelled, no closer form", "nothing moves a cancel to recovery"],
+  ["cancel_form", "miss", "Automations (Sheila/Jay)", `closer filed a "Cancel" form`, "that form doesn't move the lead"],
+  ["auto_missed", "miss", "Automations (Sheila/Jay)", "closer filed No Show or Reschedule Request", "the lead still didn't move"],
+  ["no_form", "wait", "Closer", "no-show, closer filed no form", "the form is what moves the lead"],
+  ["sales_form", "wait", "Closer", "closer's form has another outcome", `e.g. "Bad Fit", not No Show or Cancel`],
+  ["gino", "own", "Gino", `Gino logged "Wants a new time"`, "lead wasn't moved to recovery"],
+  ["dnc", "ok", "", "marked Do Not Contact", "nothing to recover"],
+  ["pending", "ok", "", "too early", "leads move about 24 hours after the form"]].filter(([k]) => n.causes && n.causes[k]);
+/* Sheila, Dec 29: lost calls come from call-reviewer. reached = the lead got a Close recovery status, so Gino could see it */
+const reach = n.reached != null ? `<div class="flow"><b>${n.lost}</b> first-time discovery calls lost → <b>${n.reached}</b> reached Gino's recovery list <span>· ${n.never_reached} never did (no recovery status)${WHY.length ? ":" : ""}</span></div>${WHY.length ? `<ul class="nw nq">${WHY.map(([k, cls, own, t, s]) => `<li class="${cls}"><b>${n.causes[k]}</b> ${t} <span>· ${s}${own ? " · " : ""}</span>${own ? `<em>${own}</em>` : ""}</li>`).join("")}</ul>` : ""}` : "";
+const src = n.source === "call-reviewer" ? "Lost calls: first-time 45-min discovery calls with a closer (no setter calls or follow-ups), by the day of the call, from call-reviewer. "
+  : n.source === "close" ? "<b>call-reviewer couldn't be read: lost calls are from Close statuses only, so cancels may be missing.</b> " : "";
+
 document.getElementById("app").innerHTML = `
   <div class="head"><h1>Call Confirmation Specialist <span>· ${MONTH ? "monthly" : "weekly"} results</span></h1>${window.DATA ? "" : `<span class="sample">MOCKUP</span>`}</div>
   <div class="sub"><b style="color:var(--ink)">${d.range}</b> · ${d.asof}</div>
@@ -102,6 +119,7 @@ document.getElementById("app").innerHTML = `
     <div class="note">A lead counts once, by where it ended up. The 100% gate and KPIs stay on the tracker's Management tab.</div></div>
 
   <div class="box"><h3>Call recovery <span>· lost calls and the bonus</span></h3>
+    ${reach}
     <div class="fw"><div>
       <div class="fl">Lost this ${P}${split ? ": " + split : ""}</div>
       <div class="fn">${cell(n.lost, "lost calls")}${cell(n.worked, "he worked", "", stl(n))}${cell(n.rebooked, "rebooked")}${cell(n.showed, "showed")}${cell(n.ahead, "still ahead")}</div>
@@ -109,7 +127,7 @@ document.getElementById("app").innerHTML = `
       <div class="fn">${cell("", "", "blank")}${cell(ol.worked, "he worked")}${cell(ol.rebooked, "rebooked")}${cell(ol.showed, "showed")}${cell(ol.ahead, "still ahead")}</div>
     </div>
     <div class="fb"><div class="v">$${d.rec.bonus}</div><div class="n">bonus: both rows<br>${n.showed + ol.showed} showed × $50</div></div></div>
-    <div class="note">Still ahead = rebooked calls not held yet (part of rebooked). Showed counts the ${P} the call is held, so all shows × $50 = the bonus.</div></div>
+    <div class="note">${src}Still ahead = rebooked calls not held yet (part of rebooked). Showed counts the ${P} the call is held, so all shows × $50 = the bonus.</div></div>
 
   <div class="foot"><span>Numbers as stored in Supabase (setter-data) by the nightly tracker run</span><span>Questions? Sheila</span></div>`;
 </script>

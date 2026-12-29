@@ -42,6 +42,9 @@ if "--month" in sys.argv[3:]:
     for k in (0, 1000, 2000):
         print(f"rec_rows_{k}.json", f"{BASE}/call_confirm_raw_records?select=record_id,payload,last_run_id"
                                     f"&source=eq.recovery_row&order=record_id&limit=1000&offset={k}")
+    # Sheila, Dec 29: the month's lost calls (call-reviewer, lost.py) are saved inside the Sunday-to-Saturday weeks
+    print("rec_lost_weeks.json", f"{BASE}/call_confirm_raw_records?select=record_id,payload,last_run_id&source=eq.recovery_week_sun"
+                                 f"&record_id=gte.{first - timedelta(days=6)}&record_id=lte.{last}&order=record_id")
     sys.exit(0)
 if send.weekday() != 0:
     print("SKIP: the weekly card goes out on Mondays only")

@@ -146,6 +146,11 @@ if rdays or rweek:
         # Still ahead = rebooked calls not held yet; they are part of rebooked.
         # Sheila, Nov 30: show what the lost calls were. Weeks stored before the split have no counts.
         split = [f"{n[k]} {lab}" for k, lab in (("no_show", "no-shows"), ("cancel", "cancels"), ("resched", "reschedule requests")) if k in n]
+        # Sheila, Dec 29: lost calls come from call-reviewer; "reached you" = the lead got a recovery status in Close
+        if n.get("reached") is not None:
+            split.append(f"{n['reached']} reached your list, {n['never_reached']} never did")
+        elif n.get("source") == "close":
+            split.append("from Close only, cancels may be missing")
         # Sheila, Dec 10: two short lines at the bottom of the (smaller) call recovery section
         rec["week"] = {"range": f"{date.fromisoformat(rweek['week']).strftime('%a %b')} {date.fromisoformat(rweek['week']).day} – "
                                 f"{(date.fromisoformat(rweek['week']) + timedelta(days=6)).strftime('%a %b')} {(date.fromisoformat(rweek['week']) + timedelta(days=6)).day}",

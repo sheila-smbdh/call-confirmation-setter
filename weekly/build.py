@@ -67,7 +67,17 @@ if MONTH:
     dec = {x["review_key"]: (x.get("decision") or "").strip() for x in pages("reviews", 1000)}
     rows = [x["payload"] for x in pages("rec_rows", 1000) if x.get("last_run_id") == run["run_id"]]
     cc = dict(month=wk0.isoformat()[:7], **cc_summary([x["row"] for x in calls], dec))
-    rec = dict(month=wk0.isoformat()[:7], **rec_funnels(rows, wk0, sat))
+    # Sheila, Dec 29: lost calls from call-reviewer, saved by the latest run in the weeks that touch the month. Every week
+    # has to be there, else fall back to Close statuses (the card says so). Weeks before tracking began (Nov 24) don't exist.
+    lw = load("rec_lost_weeks.json")
+    if lw is None:
+        stop("a Supabase read failed or returned an error (rec_lost_weeks.json is not a JSON list)")
+    got = {x["record_id"]: x["payload"] for x in lw if x.get("last_run_id") == run["run_id"] and "lost_calls" in x["payload"]}
+    s = max(wk0, date(2026, 11, 22))
+    s -= timedelta(days=(s.weekday() + 1) % 7)
+    need = [(s + timedelta(days=7 * i)).isoformat() for i in range((sat - s).days // 7 + 1)]
+    lost = [c for w in need for c in got[w]["lost_calls"]] if need and all(w in got for w in need) else None
+    rec = dict(month=wk0.isoformat()[:7], **rec_funnels(rows, wk0, sat, lost))
 else:
     ccw, recw = load("cc_week.json"), load("rec_week.json")
     if ccw is None or recw is None:
@@ -80,6 +90,7 @@ short = lambda x: x.strftime("%a %b ") + str(x.day)
 rt = datetime.fromisoformat(run["run_id"])
 asof = (f"Data through {through.strftime('%a, %b ')}{through.day} · tracker run "
         f"{rt.strftime('%b ')}{rt.day}, {rt.strftime('%I:%M').lstrip('0')}{rt.strftime('%p').lower()} ET")
+rec = {k: v for k, v in rec.items() if k != "lost_calls"}   # names stay out of the card's data
 data = {"range": wk0.strftime("%B %Y") if MONTH else f"{short(wk0)} – {short(sat)}", "asof": asof, "cc": cc, "rec": rec,
         "period": "month" if MONTH else "week"}
 tag = f"monthly-{wk0.isoformat()[:7]}" if MONTH else f"weekly-{wk0}"
@@ -93,4 +104,4 @@ o = cc["outcomes"]
 print(json.dumps({"ready": True, "week": wk0.isoformat(), "range": data["range"], "png": png,
                   "check": {"scheduled": cc["scheduled"], "in_queue": cc["in_queue"], "worked": cc["worked"],
                             "not_worked": cc["not_worked"], "outcomes_add_up": sum(o.values()) == cc["worked"],
-                            "lost": rec["new"]["lost"], "bonus": rec["bonus"]}}))
+                            "lost": rec["new"]["lost"], "lost_from": rec["new"].get("source", "close"), "bonus": rec["bonus"]}}))

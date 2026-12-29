@@ -2,7 +2,24 @@
 
 The source of truth for every decision about the Call Confirmation Specialist role. The SOP, the Close setup, the Zaps and the payout code all follow this file. If anything conflicts with it, this file wins until Sheila changes it.
 
-Last updated: 2026-12-14 (rev 20). **The newest section is first and overrides anything older below it** (000000000000000000, then 00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+Last updated: 2026-12-29 (rev 21). **The newest section is first and overrides anything older below it** (0000000000000000000, then 000000000000000000, then 00000000000000000, then 0000000000000000, then 000000000000000, then 00000000000000, then 0000000000000, then 000000000000, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00, then 0).
+
+---
+
+## 0000000000000000000. Update Dec 29, 2026 (rev 21): lost calls come from call-reviewer
+
+From Sheila (Dec 29), after the weekly card showed 0 cancels for Dec 13-19 and Dec 20-26:
+
+- **Why it was 0:** a lost call counted only when the lead landed in a Close recovery status, by that status. Many cancels never get one, and since Dec 14 Gino's 5:45 cancels were set to `No Show - Recovery`.
+- **Source:** call-reviewer (`eod.calls`) first. Close's recovery status is the second check: it decides only when call-reviewer has no result for the call. If call-reviewer can't be read, the cards use Close and say so.
+- **What counts:** only first-time 45-minute discovery calls with a closer, however they were booked (direct, setter-to-closer, O2C or a closer's own link). Setter calls and follow-up closer calls never count, also when Close put the lead in recovery for one. Closers' 15 and 30-minute links and leads who already had a held closer call don't count either.
+- **Justin Wood** is a new closer who was on the setter calendar in December and set to himself. His 45-minute first calls ("<Name> || SMB Deal Hunter w/ Justin") are closer calls and count; his 15-minute setter calls don't.
+- **Cancel:** cancelled before the call, whoever cancelled, 5:45 cancels included. **No-show:** the call time came and the lead didn't join. **Reschedule request:** the lead asked for a new time and hasn't rebooked; a no-show who asked for one by the time of the run counts here.
+- **Not lost:** a call whose lead never landed in recovery and has another closer call after it (moved or rebooked). One person counts once a day.
+- **By the day of the call**, not the day the lead landed in recovery. The cards also show how many reached Gino's recovery list and how many never did.
+- **Why a lost call never reached Gino** (weekly and monthly cards), by whose step it was. **Automations** (Sheila and Jay): cancelled with no closer form, a "Cancel" form, or a No Show / Reschedule Request form that still didn't move the lead. **Closer:** a no-show with no form, or a form with another outcome such as Bad Fit. **Gino:** he logged "7. Wants a new time" but the lead wasn't moved. Do Not Contact and calls still inside the 24-hour delay are nobody's miss.
+- **Where:** the weekly and monthly cards and the week line on Gino's Monday scorecard (`tracker/pipeline/lost.py`). The daily scorecard still counts leads the day they land; there, a No Show Gino set after his own cancel now counts as a cancel.
+- Not changed: worked, rebooked, showed, speed to lead and the $50 bonus rules.
 
 ---
 
