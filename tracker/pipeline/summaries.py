@@ -139,6 +139,9 @@ def rec_funnels(rows, lo, hi, lost=None):
             if lost is not None:
                 out["reached"] = sum(1 for x in calls if x["reached"])
                 out["never_reached"] = len(calls) - out["reached"]
+                # Sheila, Dec 29: why they never reached his list (lost.py CAUSES). None = the forms couldn't be read
+                miss = [x.get("cause") for x in calls if not x["reached"]]
+                out["causes"] = {k: miss.count(k) for k in sorted(set(miss))} if all(miss) else None
             # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
             for k, shift in (("in", True), ("out", False)):
                 ms = sorted(x[0] for x in map(stl, rs) if x and x[1] == shift)

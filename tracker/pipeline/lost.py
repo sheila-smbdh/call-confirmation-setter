@@ -14,6 +14,7 @@ Recovery". Rules (Sheila, Dec 29):
   time of the run (the closer's form says Reschedule Request, or Close shows Reschedule Request - Recovery).
 - A call whose lead never landed in recovery and has another closer call after it was lost isn't counted: it was moved or
   rebooked without him. One person counts once a day, also when Close has them as two leads.
+- A lost call that never reached recovery gets a cause (why_not, Sheila, Dec 29), so it's clear whose step was missed.
 - Counted by the day of the call (US Eastern). reached = the lead landed in a recovery status, so Gino could see it.
 """
 import re
@@ -49,6 +50,34 @@ def _lost_at(c):
     return min(at, c["_t"])
 
 
+# Why a lost call never reached Gino's recovery list, and whose step it was. Checked on every lost closer call from Nov 29
+# to Dec 26: a No Show or Reschedule Request form moved the lead about 24 hours later 169 of 170 times; no cancel was
+# moved by the automation unless the closer's form said something else.
+CAUSES = {"cancel_noform": "setup", "cancel_form": "setup", "auto_missed": "setup", "no_form": "closer", "sales_form": "closer",
+          "gino": "gino", "dnc": "none", "pending": "none"}
+
+
+def why_not(kind, start, lost, forms, lead, now):
+    """kind: No-show, Cancel or Reschedule request. forms: the lead's Discovery Call forms [{at, out}]. lead: the lead now
+    {status, cc}. now: the time of the run."""
+    if (lead.get("status") or "").startswith("DNC"):
+        return "dnc"
+    out = [f for f in sorted(forms, key=lambda f: f["at"])
+           if f.get("out") and lost - timedelta(hours=24) <= _t(f["at"]) <= start + timedelta(days=5)]
+    f = out[-1] if out else None
+    if f and f["out"] in ("No Show", "Reschedule Request"):
+        return "pending" if now - _t(f["at"]) < timedelta(hours=26) else "auto_missed"
+    if f and f["out"] != "Cancel":
+        return "sales_form"
+    if kind != NO_SHOW and any(str(x).startswith("7.") for x in lead.get("cc") or []):
+        return "gino"                      # he logged "7. Wants a new time" and the lead stayed out of recovery
+    if f:
+        return "cancel_form"
+    if kind == CANCEL:
+        return "cancel_noform"
+    return "pending" if now - start < timedelta(hours=26) else "no_form"
+
+
 def _first_time(c, held, usual):
     """A first-time 45-minute discovery call with a closer. held: the person already had a closer call. usual: the
     usual length per booking link, for calls whose length is gone from Close."""
@@ -59,9 +88,9 @@ def _first_time(c, held, usual):
     return ev.startswith("Discovery Call with SMB Deal Hunter Pro") or (c.get("duration_s") or usual.get(ev)) == 2700
 
 
-def lost_calls(cr, rows, lsc):
+def lost_calls(cr, rows, lsc, forms=None, leads=None, now=None):
     """cr: call-reviewer rows (the list in cr_calls.json). rows: recovery rows (recovery.py). lsc: Close lead status
-    changes (rec_lsc). -> one dict per lost closer call, with the ids of its recovery rows."""
+    changes (rec_lsc). forms, leads: cr_forms.json and cr_leads.json (None = not read: no causes). now: the run's time. -> one dict per lost closer call, with the ids of its recovery rows."""
     seen, calls = set(), []
     for c in cr:
         if not c.get("starts_at"):
@@ -113,6 +142,9 @@ def lost_calls(cr, rows, lsc):
             asks.setdefault(x["lead_id"], []).append(_t(x["date_created"]))
 
     # 2. the lost calls
+    by_form, by_info = {}, {x["lead_id"]: x for x in leads or []}
+    for f in forms or []:
+        by_form.setdefault(f["lead_id"], []).append(f)
     out = []
     for c in calls:
         kind, rs = _kind(c), c["_rows"]
@@ -141,7 +173,10 @@ def lost_calls(cr, rows, lsc):
         out.append(dict(day=_day(c["_t"]).isoformat(), starts_at=c["_t"].isoformat(), lead_id=c.get("lead_id"),
                         name=c.get("prospect") or (rs[0].get("lead_name") if rs else ""), closer=c.get("closer"),
                         kind=RESCHED if asked else kind, first_kind=kind, source=SRC.get(c.get("source"), "unknown"), reached=bool(rs), rows=[r["id"] for r in rs],
-                        close_type=rs[-1]["type"].split(" (")[0] if rs else None, basis=basis, why=(c.get("why") or "")[:160]))
+                        close_type=rs[-1]["type"].split(" (")[0] if rs else None, basis=basis, why=(c.get("why") or "")[:160],
+                        cause=None if rs or forms is None or leads is None else
+                        why_not(kind, c["_t"], lost, by_form.get(c.get("lead_id"), []), by_info.get(c.get("lead_id"), {}),
+                                now or datetime.now(timezone.utc))))
     # 3. in recovery in Close with no call in call-reviewer: Close's status decides
     # (only when Close has a 45-minute closer call behind it; without one it was a setter call, or no call at all)
     for r in alone:
@@ -153,7 +188,7 @@ def lost_calls(cr, rows, lsc):
         k = r["type"].split(" (")[0]
         out.append(dict(day=_day(t).isoformat(), starts_at=t.isoformat(), lead_id=r["lead_id"], name=r.get("lead_name"),
                         closer=r.get("advisor"), kind=k, first_kind=k, source="unknown", reached=True,
-                        rows=[r["id"]], close_type=k, basis="Close (call not in call-reviewer)", why=""))
+                        rows=[r["id"]], close_type=k, basis="Close (call not in call-reviewer)", why="", cause=None))
     # 4. one person, one lost call a day (duplicate leads, two bookings): keep the last, with every recovery row
     keep = {}
     for x in sorted(out, key=lambda x: (x["starts_at"], x["name"] or "")):

@@ -17,6 +17,7 @@ From Sheila (Dec 29), after the weekly card showed 0 cancels for Dec 13-19 and D
 - **Cancel:** cancelled before the call, whoever cancelled, 5:45 cancels included. **No-show:** the call time came and the lead didn't join. **Reschedule request:** the lead asked for a new time and hasn't rebooked; a no-show who asked for one by the time of the run counts here.
 - **Not lost:** a call whose lead never landed in recovery and has another closer call after it (moved or rebooked). One person counts once a day.
 - **By the day of the call**, not the day the lead landed in recovery. The cards also show how many reached Gino's recovery list and how many never did.
+- **Why a lost call never reached Gino** (weekly and monthly cards), by whose step it was. **Automations** (Sheila and Jay): cancelled with no closer form, a "Cancel" form, or a No Show / Reschedule Request form that still didn't move the lead. **Closer:** a no-show with no form, or a form with another outcome such as Bad Fit. **Gino:** he logged "7. Wants a new time" but the lead wasn't moved. Do Not Contact and calls still inside the 24-hour delay are nobody's miss.
 - **Where:** the weekly and monthly cards and the week line on Gino's Monday scorecard (`tracker/pipeline/lost.py`). The daily scorecard still counts leads the day they land; there, a No Show Gino set after his own cancel now counts as a cancel.
 - Not changed: worked, rebooked, showed, speed to lead and the $50 bonus rules.
 

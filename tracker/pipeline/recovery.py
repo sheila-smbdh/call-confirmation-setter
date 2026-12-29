@@ -459,7 +459,15 @@ while d <= TODAY:
 # keeps the Monday-to-Sunday weeks (rec_weeks.json).
 # Sheila, Dec 29: the lost calls come from call-reviewer first (lost.py), counted by the day of the call. None when
 # cr_calls.json couldn't be read: the funnels then count Close statuses and the cards say so.
-lost = lost_calls([x for v in cr.values() for x in v], rows, lsc) if cr else None
+def cr_list(name):
+    """A call-reviewer read saved as a JSON list; None when it's missing or an error, so the cards leave the causes out."""
+    x = opt(name, None)
+    if not isinstance(x, list):
+        print(f"LOST CALLS: {name} wasn't read, so the cards don't say why calls never reached recovery")
+    return x if isinstance(x, list) else None
+
+
+lost = lost_calls([x for v in cr.values() for x in v], rows, lsc, cr_list("cr_forms.json"), cr_list("cr_leads.json")) if cr else None
 if lost is None:
     print("LOST CALLS: call-reviewer wasn't read, so the weekly lost calls are counted from Close statuses only")
 else:
