@@ -104,34 +104,48 @@ def stl(r, off=None):
     return round((_p(r["first_attempt"]) - s).total_seconds() / 60), in_shift(s, off or ())
 
 
-def rec_funnels(rows, lo, hi):
-    """rows: recovery rows (recovery.py, or recovery_row payloads from Supabase). lo, hi: first and last day (dates)."""
+def rec_funnels(rows, lo, hi, lost=None):
+    """rows: recovery rows (recovery.py, or recovery_row payloads from Supabase). lo, hi: first and last day (dates).
+    lost: the lost closer calls (lost.py; Sheila, Dec 29), counted by the day of the call. None = call-reviewer couldn't
+    be read: count the leads that landed in a Close recovery status instead, and say so on the card (source "close")."""
     def inwk(s_):
         if not s_:
             return False
         if "T" in str(s_):
             return lo <= _p(s_).astimezone(ET).date() <= hi
         return lo.isoformat() <= str(s_) <= hi.isoformat()
-    new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
-    older = [r for r in rows if r not in new and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
-                                                   or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
+    if lost is None:
+        new = [r for r in rows if "backlog" not in r["type"] and inwk(r["start"])]
+        calls = [dict(kind=r["type"].split(" (")[0], reached=True) for r in new]
+    else:
+        calls = [x for x in lost if inwk(x["day"])]
+        ids = {i for x in calls for i in x["rows"]}
+        new = [r for r in rows if r["id"] in ids]
+    new_ids = {r["id"] for r in new}
+    older = [r for r in rows if r["id"] not in new_ids and (any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])
+                                                            or inwk(r.get("rebooked_at")) or inwk(r.get("show_date")))]
 
-    def fn(rs, lost=True):
-        out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if lost else
+    def fn(rs, first=True):
+        out = dict(worked=sum(1 for r in rs if r.get("first_attempt")) if first else
                    sum(1 for r in rs if any(x.get("dials") and inwk(x["date"]) for x in r.get("days") or [])),
-                   rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (lost or inwk(r.get("rebooked_at")))),
+                   rebooked=sum(1 for r in rs if r.get("booked_by") == "Gino" and (first or inwk(r.get("rebooked_at")))),
                    showed=sum(1 for r in rs if r.get("bonus") and inwk(r.get("show_date"))),
                    ahead=sum(1 for r in rs if r.get("credit") == "Yes" and r.get("result") == "Upcoming"))
-        if lost:
-            out["lost"] = len(rs)
+        if first:
             # split by type for the Monday card (Sheila, Nov 30). "Cancel" includes his 5:45 cancels.
-            out["no_show"] = sum(1 for r in rs if r["type"].startswith("No-show"))
-            out["cancel"] = sum(1 for r in rs if r["type"].startswith("Cancel"))
-            out["resched"] = sum(1 for r in rs if r["type"].startswith("Reschedule"))
+            kind = lambda k: sum(1 for x in calls if x["kind"].startswith(k))
+            out.update(lost=len(calls), no_show=kind("No-show"), cancel=kind("Cancel"), resched=kind("Reschedule"),
+                       source="close" if lost is None else "call-reviewer")
+            if lost is not None:
+                out["reached"] = sum(1 for x in calls if x["reached"])
+                out["never_reached"] = len(calls) - out["reached"]
             # Sheila, Dec 4: median speed to lead for the lost calls he worked, landed in shift vs outside it
             for k, shift in (("in", True), ("out", False)):
                 ms = sorted(x[0] for x in map(stl, rs) if x and x[1] == shift)
                 out[f"stl_{k}_n"] = len(ms)
                 out[f"stl_{k}_median"] = (ms[len(ms) // 2] if len(ms) % 2 else round((ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2)) if ms else None
         return out
-    return dict(new=fn(new), older=fn(older, False), bonus=sum(r.get("bonus") or 0 for r in rows if inwk(r.get("show_date"))))
+    res = dict(new=fn(new), older=fn(older, False), bonus=sum(r.get("bonus") or 0 for r in rows if inwk(r.get("show_date"))))
+    if lost is not None:
+        res["lost_calls"] = calls      # the calls behind the number; the monthly card counts its month from these
+    return res

@@ -128,9 +128,10 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
      Never guess attendance; unresolved = "Needs confirmation".
    - call-reviewer's per-call results (Sheila, Dec 14: the first source for whether a call Gino rebooked showed;
      `tracker/pipeline/showcheck.py`). Read only, through the Management API's read-only query endpoint, one command:
-     `curl -s -X POST "https://api.supabase.com/v1/projects/rcpzrxuhzacakrlglxuv/database/query/read-only" -H "Content-Type: application/json" -d "{\"query\":\"select meeting_id, day, closer, lead_id, starts_at, outcome, held_from, zoom_guests, zoom_minutes, recording_speakers, form_outcome, why from eod.calls where day >= '2026-11-20' and lead_id is not null\"}" -o $DIR/cr_calls.json`
+     `curl -s -X POST "https://api.supabase.com/v1/projects/rcpzrxuhzacakrlglxuv/database/query/read-only" -H "Content-Type: application/json" -d "{\"query\":\"select c.meeting_id, c.day, c.closer, c.lead_id, c.prospect, c.starts_at, c.call_type, c.source, c.booked_at, c.outcome, c.held_from, c.zoom_guests, c.zoom_minutes, c.recording_speakers, c.form_outcome, c.why, (select json_agg(json_build_object('at', m.starts_at, 'status', m.status)) from public.truth_meetings m where m.lead_id = c.lead_id and (m.id <> c.meeting_id or m.starts_at <> c.starts_at) and m.duration_s >= 1800 and m.starts_at > c.starts_at - interval '14 days') as other_calls from eod.calls c where c.day >= '2026-11-20' and c.lead_id is not null\"}" -o $DIR/cr_calls.json`
      It must be a JSON list. If it isn't (an error object), carry on: recovery.py falls back to #closer-eod and Zoom,
-     and the run summary says "call-reviewer read failed: <message>".
+     and the run summary says "call-reviewer read failed: <message>", the weekly lost calls fall back to Close statuses
+     and the cards say so. Since Dec 29 the same rows are also the first source for lost calls (`tracker/pipeline/lost.py`).
 
    - #sales-time-off (`C0BNBF35K7D`; Sheila, Dec 3): Gino's days off -> `$DIR/days_off.json`. Read only what's new:
      - Where the last read stopped, and the days already saved (one curl each):
@@ -344,7 +345,8 @@ day would have built, plus whatever was logged overnight. `DIR=tracker/data/$TOD
    - `python3 -I $P/merge.py $DIR $DIR/tracker_live.xlsx` -> `calls_all.json`, `review_keys.json`, `reviews_last_row.txt`,
      `rec_prev.json` (recovery rows already on the tracker).
    - **Call recovery** (Nov 24): `python3 -I $P/recovery.py $DIR $TODAY` -> `rec_rows.json`, `rec_daily.json`,
-     `rec_reviews.json`, `need_rec_cal.txt`.
+     `rec_reviews.json`, `need_rec_cal.txt`, and (Dec 29) `rec_lost.json`: the lost closer calls from call-reviewer, checked
+     against Close (`lost.py`). Copy its "LOST CALLS" line into the run summary.
      - Whether a rebooked call showed (Sheila, Dec 14): Sheila's or Jay's word (`rec_show_decisions.json`, step 4b),
        then call-reviewer (`cr_calls.json`, step 3), then #closer-eod, then the Zoom. The lead must have been on the
        call: a recording with 2+ speakers or a guest on the Zoom. If they didn't join, it's a no-show unless an

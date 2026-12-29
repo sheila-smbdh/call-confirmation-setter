@@ -4,6 +4,7 @@ Usage: python3 -I recovery.py DATA_DIR TODAY
   -> DATA_DIR/rec_rows.json      one row per lost call ("case"), for the Recovery tab
      DATA_DIR/rec_daily.json     per-day numbers, for the Daily tab and the scorecard
      DATA_DIR/rec_weeks.json     per-week funnels (this week's lost calls; older lost calls + backlog), for the scorecard
+     DATA_DIR/rec_lost.json      lost closer calls from call-reviewer, checked against Close (lost.py; Dec 29)
     DATA_DIR/rec_weeks_sun.json the same by Sunday-to-Saturday week, for the weekly management card (Dec 3)
      DATA_DIR/rec_reviews.json   misses and logging errors, for the Reviews tab (coaching only; never change the bonus)
      DATA_DIR/need_rec_cal.txt   rebooked leads whose Calendly booking still has to be looked up (lead_id, email, from)
@@ -28,6 +29,7 @@ rec_tasks* (Close searches, see bodies.py), rec_cal.jsonl (Calendly lookups), eo
 """
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lost import lost_calls
 from summaries import rec_funnels, stl   # the funnel rules, shared with the monthly card (Sheila, Dec 4)
 import showcheck                          # did the lead show (call-reviewer, look-alike bot names; Sheila, Dec 14)
 from datetime import date, datetime, time, timedelta, timezone
@@ -233,6 +235,11 @@ for lead, rs in by_lead.items():
         if orig:
             o = orig[-1]
             r["orig_call"], r["advisor"] = p(o["starts_at"]).isoformat(), uname(o["user_id"])
+            # Sheila, Dec 29: since Dec 14 Gino sets "No Show - Recovery" after his 5:45 cancels. call-reviewer says the
+            # call was cancelled, so the row is a cancel whatever status he set.
+            if r["type"] == "No-show" and r["found_by"] == "Lead status (set by Gino)" and \
+                    ((showcheck.cr_row(cr, lead, o["starts_at"]) or {}).get("outcome") or "").startswith("cancel"):
+                r["type"] = "Cancel (5:45)"
         # rebook: the first closer-length meeting booked after the call was lost
         rb = [m for m in meets if m["lead_id"] == lead and m.get("duration") == 2700 and start < p(m["date_created"]) < stop]
         rbm = rb[0] if rb else None
@@ -450,10 +457,23 @@ while d <= TODAY:
 # Sheila, Dec 3: the same funnels by Sunday-to-Saturday week too (rec_weeks_sun.json), for the weekly management card in
 # the Monday "Weekly setter review" thread, so it covers the same dates as the setter funnel card. Gino's Monday scorecard
 # keeps the Monday-to-Sunday weeks (rec_weeks.json).
+# Sheila, Dec 29: the lost calls come from call-reviewer first (lost.py), counted by the day of the call. None when
+# cr_calls.json couldn't be read: the funnels then count Close statuses and the cards say so.
+lost = lost_calls([x for v in cr.values() for x in v], rows, lsc) if cr else None
+if lost is None:
+    print("LOST CALLS: call-reviewer wasn't read, so the weekly lost calls are counted from Close statuses only")
+else:
+    json.dump(lost, open(f"{D}/rec_lost.json", "w"), indent=0)
+    wk_lost = [x for x in lost if (TODAY - timedelta(days=7)).isoformat() <= x["day"] < TODAY.isoformat()]
+    diff = [x for x in wk_lost if x["close_type"] and x["close_type"] != x["kind"]]
+    print(f"LOST CALLS, last 7 days: {len(wk_lost)} (call-reviewer), {sum(not x['reached'] for x in wk_lost)} never got a Close "
+          f"recovery status, {len(diff)} have a different type in Close (rec_lost.json)")
+
+
 def week_funnels(wk):
     weeks, w = {}, wk(SCORE_FROM)
     while w <= TODAY:
-        weeks[w.isoformat()] = dict(week=w.isoformat(), **rec_funnels(rows, w, w + timedelta(days=6)))
+        weeks[w.isoformat()] = dict(week=w.isoformat(), **rec_funnels(rows, w, w + timedelta(days=6), lost))
         w += timedelta(days=7)
     return weeks
 
