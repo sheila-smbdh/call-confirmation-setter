@@ -88,8 +88,8 @@ const stl = x => { const p = [["in", "in shift"], ["out", "outside"]].filter(([k
 const split = [[n.no_show, "no-shows"], [n.cancel, "cancels"], [n.resched, "reschedule requests"]].filter(x => x[0] != null).map(x => x.join(" ")).join(" · ");
 
 /* Sheila, Dec 29: lost calls come from call-reviewer. reached = the lead got a Close recovery status, so Gino could see it */
-const reach = n.reached != null ? `<div class="flow"><b>${n.lost}</b> closer calls lost → <b>${n.reached}</b> reached Gino's recovery list <span>· ${n.never_reached} never did (no recovery status in Close)</span></div>` : "";
-const src = n.source === "call-reviewer" ? "Lost calls: all closer calls (direct, setter-booked, O2C, closers' links), by the day of the call, from call-reviewer. "
+const reach = n.reached != null ? `<div class="flow"><b>${n.lost}</b> first-time discovery calls lost → <b>${n.reached}</b> reached Gino's recovery list <span>· ${n.never_reached} never did (no recovery status in Close)</span></div>` : "";
+const src = n.source === "call-reviewer" ? "Lost calls: first-time 45-min discovery calls with a closer (no setter calls or follow-ups), by the day of the call, from call-reviewer. "
   : n.source === "close" ? "<b>call-reviewer couldn't be read: lost calls are from Close statuses only, so cancels may be missing.</b> " : "";
 
 document.getElementById("app").innerHTML = `

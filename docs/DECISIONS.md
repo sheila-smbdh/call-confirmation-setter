@@ -12,7 +12,7 @@ From Sheila (Dec 29), after the weekly card showed 0 cancels for Dec 13-19 and D
 
 - **Why it was 0:** a lost call counted only when the lead landed in a Close recovery status, by that status. Many cancels never get one, and since Dec 14 Gino's 5:45 cancels were set to `No Show - Recovery`.
 - **Source:** call-reviewer (`eod.calls`) first. Close's recovery status is the second check: it decides only when call-reviewer has no result for the call. If call-reviewer can't be read, the cards use Close and say so.
-- **Every closer call counts:** direct, setter-to-closer, O2C and the closers' own links, because any of them may need recovering. 15-minute setter calls don't. A closer's follow-up call counts only when Close put the lead in recovery for it.
+- **What counts:** only first-time 45-minute discovery calls with a closer, however they were booked (direct, setter-to-closer, O2C or a closer's own link). Setter calls and follow-up closer calls never count, also when Close put the lead in recovery for one. Closers' 15 and 30-minute links and leads who already had a held closer call don't count either.
 - **Cancel:** cancelled before the call, whoever cancelled, 5:45 cancels included. **No-show:** the call time came and the lead didn't join. **Reschedule request:** the lead asked for a new time and hasn't rebooked; a no-show who asked for one by the time of the run counts here.
 - **Not lost:** a call whose lead never landed in recovery and has another closer call after it (moved or rebooked). One person counts once a day.
 - **By the day of the call**, not the day the lead landed in recovery. The cards also show how many reached Gino's recovery list and how many never did.

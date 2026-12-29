@@ -5,8 +5,9 @@ recovery status, and by that status. Many cancels never get one, and Gino's 5:45
 Recovery". Rules (Sheila, Dec 29):
 - call-reviewer (eod.calls, DIR/cr_calls.json) is the first source for what was lost and why. The Close recovery status
   is the second check: it decides only when call-reviewer has no result for the call.
-- Every closer call counts: direct, setter-to-closer (S2C), O2C and the closers' own links. 15-minute setter calls don't.
-  A closer's follow-up call counts only when Close put the lead in recovery for it.
+- Only first-time 45-minute discovery calls with a closer count, however they were booked: direct, setter-to-closer (S2C),
+  O2C or a closer's own link. Setter calls, follow-ups, closers' 15 and 30-minute links and leads who already had a held
+  closer call never count, also when Close put the lead in recovery for one.
 - Cancel = cancelled before the call, whoever cancelled (his 5:45 cancels included, whatever status he set).
   No-show = the call time came and the lead didn't join.
   Reschedule request = the lead asked for a new time and hasn't rebooked, before the call or after missing it, by the
@@ -16,6 +17,7 @@ Recovery". Rules (Sheila, Dec 29):
 - Counted by the day of the call (US Eastern). reached = the lead landed in a recovery status, so Gino could see it.
 """
 import re
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -47,6 +49,16 @@ def _lost_at(c):
     return min(at, c["_t"])
 
 
+def _first_time(c, held, usual):
+    """A first-time 45-minute discovery call with a closer. held: the person already had a closer call. usual: the
+    usual length per booking link, for calls whose length is gone from Close."""
+    if c.get("call_type") != "close" or held:
+        return False
+    ev = c.get("booking_event") or ""
+    # the discovery links are 45-minute bookings, also when the closer shortened the meeting later
+    return ev.startswith("Discovery Call with SMB Deal Hunter Pro") or (c.get("duration_s") or usual.get(ev)) == 2700
+
+
 def lost_calls(cr, rows, lsc):
     """cr: call-reviewer rows (the list in cr_calls.json). rows: recovery rows (recovery.py). lsc: Close lead status
     changes (rec_lsc). -> one dict per lost closer call, with the ids of its recovery rows."""
@@ -65,6 +77,19 @@ def lost_calls(cr, rows, lsc):
         if _name(c.get("prospect")):
             by_name.setdefault(_name(c["prospect"]), []).append(c)
 
+    lens = {}
+    for c in calls:
+        if c.get("duration_s"):
+            lens.setdefault(c.get("booking_event") or "", Counter())[c["duration_s"]] += 1
+    usual = {k: v.most_common(1)[0][0] for k, v in lens.items() if k}
+    # by person, not lead: with duplicate leads, only one of them may carry the earlier closer call
+    past = lambda lead, name: [x for x in by_lead.get(lead, []) + by_name.get(_name(name), []) if x.get("call_type") != "set"]
+    held = lambda lead, name, t: any((x["_t"] < t and x.get("outcome") == "showed") or
+                                     (x["_t"] <= t and (x.get("held_before") or x.get("call_type") == "follow_up"))
+                                     for x in past(lead, name))
+    for c in calls:
+        c["_first"] = _first_time(c, held(c.get("lead_id"), c.get("prospect"), c["_t"]), usual)
+
     # 1. tie each recovery row to the call it's about: same start time, else the nearest call around the day it landed
     alone = []
     for r in rows:
@@ -74,8 +99,8 @@ def lost_calls(cr, rows, lsc):
         near = lambda cs: [c for c in cs if -8 <= (_day(c["_t"]) - _day(land)).days <= 4]
         cs = near(by_lead.get(r["lead_id"], [])) or near(by_name.get(_name(r.get("lead_name")), []))
         exact = [c for c in cs if r.get("orig_call") and abs((c["_t"] - _t(r["orig_call"])).total_seconds()) < 60]
-        # a closer call that wasn't held first, then any closer call, then a setter call
-        rank = lambda c: (c.get("call_type") == "set", c.get("outcome") == "showed", abs((c["_t"] - land).total_seconds()))
+        # a first-time closer call that wasn't held, then any first-time one, then follow-ups and setter calls
+        rank = lambda c: (not c["_first"], c.get("outcome") == "showed", abs((c["_t"] - land).total_seconds()))
         best = (sorted(exact, key=rank) or sorted(cs, key=rank) or [None])[0]
         if best:
             best["_rows"].append(r)
@@ -90,10 +115,9 @@ def lost_calls(cr, rows, lsc):
     # 2. the lost calls
     out = []
     for c in calls:
-        kind, rs, typ = _kind(c), c["_rows"], c.get("call_type")
-        o = c["outcome"]
+        kind, rs = _kind(c), c["_rows"]
         basis = "call-reviewer"
-        if typ == "set" or o == "showed" or (typ != "close" and not rs):
+        if not c["_first"] or c["outcome"] == "showed":
             continue
         if not kind:                       # open or unresolved in call-reviewer: Close's status decides, if there is one
             if not rs:
@@ -116,8 +140,7 @@ def lost_calls(cr, rows, lsc):
             for t in asks.get(c.get("lead_id"), []))
         out.append(dict(day=_day(c["_t"]).isoformat(), starts_at=c["_t"].isoformat(), lead_id=c.get("lead_id"),
                         name=c.get("prospect") or (rs[0].get("lead_name") if rs else ""), closer=c.get("closer"),
-                        kind=RESCHED if asked else kind, first_kind=kind, follow_up=typ != "close",
-                        source=SRC.get(c.get("source"), "unknown"), reached=bool(rs), rows=[r["id"] for r in rs],
+                        kind=RESCHED if asked else kind, first_kind=kind, source=SRC.get(c.get("source"), "unknown"), reached=bool(rs), rows=[r["id"] for r in rs],
                         close_type=rs[-1]["type"].split(" (")[0] if rs else None, basis=basis, why=(c.get("why") or "")[:160]))
     # 3. in recovery in Close with no call in call-reviewer: Close's status decides
     # (only when Close has a 45-minute closer call behind it; without one it was a setter call, or no call at all)
@@ -125,9 +148,11 @@ def lost_calls(cr, rows, lsc):
         if not r.get("orig_call") or abs((_day(_t(r["orig_call"])) - _day(_t(r["start"]))).days) > 14:
             continue
         t = _t(r["orig_call"])
+        if held(r["lead_id"], r.get("lead_name"), t):
+            continue                       # they already had a closer call: a follow-up
         k = r["type"].split(" (")[0]
         out.append(dict(day=_day(t).isoformat(), starts_at=t.isoformat(), lead_id=r["lead_id"], name=r.get("lead_name"),
-                        closer=r.get("advisor"), kind=k, first_kind=k, follow_up=False, source="unknown", reached=True,
+                        closer=r.get("advisor"), kind=k, first_kind=k, source="unknown", reached=True,
                         rows=[r["id"]], close_type=k, basis="Close (call not in call-reviewer)", why=""))
     # 4. one person, one lost call a day (duplicate leads, two bookings): keep the last, with every recovery row
     keep = {}
